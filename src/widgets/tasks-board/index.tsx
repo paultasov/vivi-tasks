@@ -1,8 +1,14 @@
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
+  Archive,
+  ArchiveRestore,
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
   CheckCircle2,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   Clock,
   Inbox,
@@ -11,6 +17,7 @@ import {
   UserPlus,
 } from "lucide-react";
 import {
+  canReopenTask,
   countSlices,
   defaultTaskFilters,
   dueBucketLabels,
@@ -37,6 +44,8 @@ import {
   type TaskFilters,
   type TaskGrouping,
   type TaskSliceId,
+  type TaskSort,
+  type TaskSortField,
   type TaskStatus,
   type TaskViewMode,
   type TeamMember,
@@ -52,15 +61,25 @@ interface Props {
   grouping: TaskGrouping;
   kanbanGrouping: KanbanGrouping;
   viewMode: TaskViewMode;
+  sort: TaskSort;
   filters: TaskFilters;
   selectedTaskId: string | null;
   onSliceChange: (slice: TaskSliceId) => void;
   onGroupingChange: (grouping: TaskGrouping) => void;
   onKanbanGroupingChange: (grouping: KanbanGrouping) => void;
   onViewModeChange: (viewMode: TaskViewMode) => void;
+  onSortChange: (sort: TaskSort) => void;
   onFiltersChange: (filters: TaskFilters) => void;
   onSelectTask: (taskId: string) => void;
   onRequestCompleteTask: (taskId: string) => void;
+  onRequestWaitingTask: (taskId: string) => void;
+  onRequestReopenTask: (
+    taskId: string,
+    targetStatus: Exclude<TaskStatus, "done" | "cancelled">,
+  ) => void;
+  onArchiveTask: (taskId: string) => void;
+  onArchiveAllDone: (taskIds: string[]) => void;
+  onUnarchiveTask: (taskId: string) => void;
   onTakeFromQueue: (taskId: string) => void;
   onStatusChange: (taskId: string, status: TaskStatus) => void;
   onQuickDischargePick: (
@@ -79,15 +98,22 @@ export function TasksBoard({
   grouping,
   kanbanGrouping,
   viewMode,
+  sort,
   filters,
   selectedTaskId,
   onSliceChange,
   onGroupingChange,
   onKanbanGroupingChange,
   onViewModeChange,
+  onSortChange,
   onFiltersChange,
   onSelectTask,
   onRequestCompleteTask,
+  onRequestWaitingTask,
+  onRequestReopenTask,
+  onArchiveTask,
+  onArchiveAllDone,
+  onUnarchiveTask,
   onTakeFromQueue,
   onStatusChange,
   onQuickDischargePick,
@@ -100,10 +126,82 @@ export function TasksBoard({
   const [hiddenKanbanCols, setHiddenKanbanCols] = useState<string[]>([]);
   const [dragTaskId, setDragTaskId] = useState<string | null>(null);
   const [dragOverCol, setDragOverCol] = useState<string | null>(null);
+  const kanbanScrollRef = useRef<HTMLDivElement>(null);
+  const [kanbanScrollState, setKanbanScrollState] = useState({
+    canLeft: false,
+    canRight: false,
+  });
   const slices = getRoleSlices(user.role);
   const sliceCounts = countSlices(tasks, user, patients);
   const filtered = filterTasks(tasks, slice, filters, user, patients);
-  const groups = groupTasks(filtered, grouping, user, patients);
+  const groups = groupTasks(filtered, grouping, user, patients, undefined, sort);
+
+  const updateKanbanScroll = useCallback(() => {
+    const node = kanbanScrollRef.current;
+    if (!node) {
+      setKanbanScrollState({ canLeft: false, canRight: false });
+      return;
+    }
+    setKanbanScrollState({
+      canLeft: node.scrollLeft > 8,
+      canRight: node.scrollLeft + node.clientWidth < node.scrollWidth - 8,
+    });
+  }, []);
+
+  useEffect(() => {
+    if (viewMode !== "kanban") return;
+    const frame = requestAnimationFrame(updateKanbanScroll);
+    window.addEventListener("resize", updateKanbanScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", updateKanbanScroll);
+    };
+  }, [viewMode, kanbanGrouping, hiddenKanbanCols, collapsedKanbanCols, slice, updateKanbanScroll]);
+
+  const scrollKanbanBy = (delta: number) => {
+    kanbanScrollRef.current?.scrollBy({ left: delta, behavior: "smooth" });
+  };
+
+  const handleKanbanDrop = (droppedId: string, targetStatus: TaskStatus) => {
+    const dragged = tasks.find((item) => item.id === droppedId);
+    if (!dragged) return;
+    if (dragged.status === targetStatus) return;
+    if (targetStatus === "done") {
+      onRequestCompleteTask(droppedId);
+      return;
+    }
+    if (targetStatus === "waiting") {
+      onRequestWaitingTask(droppedId);
+      return;
+    }
+    if (dragged.status === "done") {
+      onRequestReopenTask(
+        droppedId,
+        targetStatus as Exclude<TaskStatus, "done" | "cancelled">,
+      );
+      return;
+    }
+    onStatusChange(droppedId, targetStatus);
+  };
+
+  const toggleTableSort = (field: TaskSortField) => {
+    if (sort.field === field) {
+      onSortChange({ field, dir: sort.dir === "asc" ? "desc" : "asc" });
+    } else {
+      onSortChange({ field, dir: "asc" });
+    }
+  };
+
+  const renderSortIcon = (field: TaskSortField) => {
+    if (sort.field !== field) {
+      return <ArrowUpDown size={12} className="sort-col-icon muted" aria-hidden="true" />;
+    }
+    return sort.dir === "asc" ? (
+      <ArrowUp size={12} className="sort-col-icon active" aria-hidden="true" />
+    ) : (
+      <ArrowDown size={12} className="sort-col-icon active" aria-hidden="true" />
+    );
+  };
 
   const dueOrder: DueBucket[] = [
     "overdue",
@@ -130,18 +228,22 @@ export function TasksBoard({
     tasks: Task[];
   }> =
     kanbanGrouping === "status"
-      ? (slice === "done"
+      ? (slice === "done" || slice === "archive"
           ? (["done", "cancelled"] as TaskStatus[])
           : (["todo", "in_progress", "waiting", "done"] as TaskStatus[])
         ).map((colStatus) => ({
           id: `status:${colStatus}`,
           label: statusLabels[colStatus],
           dotClass: `status-${colStatus}`,
-          droppableStatus: slice === "done" ? undefined : colStatus,
+          droppableStatus:
+            slice === "done" || slice === "archive" ? undefined : colStatus,
           tasks: sortTasks(
-            colStatus === "done" && slice !== "done"
+            colStatus === "done" && slice !== "done" && slice !== "archive"
               ? doneForKanban
               : filtered.filter((task) => task.status === colStatus),
+            sort,
+            user,
+            patients,
           ),
         }))
       : kanbanGrouping === "due"
@@ -156,14 +258,30 @@ export function TasksBoard({
                   : "status-todo",
             tasks: sortTasks(
               filtered.filter((task) => getDueBucket(task) === bucket),
+              sort,
+              user,
+              patients,
             ),
           }))
         : stageOrder.map((stage) => ({
             id: `stage:${stage}`,
             label: stageLabels[stage],
             dotClass: "status-todo",
-            tasks: sortTasks(filtered.filter((task) => task.stage === stage)),
+            tasks: sortTasks(
+              filtered.filter((task) => task.stage === stage),
+              sort,
+              user,
+              patients,
+            ),
           }));
+
+  const archivableDoneIds = filtered
+    .filter(
+      (task) =>
+        !task.archived &&
+        (task.status === "done" || task.status === "cancelled"),
+    )
+    .map((task) => task.id);
 
   const kanbanColumnMeta: KanbanColumnMeta[] = allKanbanColumns.map((col) => ({
     id: col.id,
@@ -238,12 +356,14 @@ export function TasksBoard({
         grouping={grouping}
         kanbanGrouping={kanbanGrouping}
         viewMode={viewMode}
+        sort={sort}
         kanbanColumns={kanbanColumnMeta}
         hiddenKanbanCols={hiddenKanbanCols}
         onFiltersChange={onFiltersChange}
         onGroupingChange={onGroupingChange}
         onKanbanGroupingChange={onKanbanGroupingChange}
         onViewModeChange={onViewModeChange}
+        onSortChange={onSortChange}
         onToggleKanbanCol={toggleKanbanColVisibility}
         onShowAllKanbanCols={() => setHiddenKanbanCols([])}
       />
@@ -258,6 +378,34 @@ export function TasksBoard({
             label="Общая очередь"
             text={taskDefinitions.sharedQueueHelp}
           />
+        </div>
+      )}
+
+      {slice === "done" && archivableDoneIds.length > 0 && (
+        <div className="archive-action-bar">
+          <span>
+            Завершённые задачи можно убрать в архив, чтобы не перегружать
+            список «Выполнено».
+          </span>
+          <button
+            type="button"
+            className="quick-action-btn"
+            onClick={() => onArchiveAllDone(archivableDoneIds)}
+          >
+            <Archive size={14} aria-hidden="true" />
+            В архив все ({archivableDoneIds.length})
+          </button>
+        </div>
+      )}
+
+      {slice === "archive" && (
+        <div className="queue-banner">
+          <span>
+            {user.role === "surgeon"
+              ? "Архив завершённых задач всей команды. Любую задачу можно вернуть обратно в «Выполнено»."
+              : "Ваш архив завершённых задач. Любую задачу можно вернуть обратно в «Выполнено»."}
+          </span>
+          <InfoTooltip label="Архив задач" text={taskDefinitions.archiveHelp} />
         </div>
       )}
 
@@ -293,12 +441,66 @@ export function TasksBoard({
             <table className="tasks-table">
               <thead>
                 <tr>
-                  <th>Задача</th>
-                  <th>{user.role === "smm" ? "Операция" : "Пациент"}</th>
-                  <th>Этап</th>
-                  <th>Статус</th>
-                  <th>Срок</th>
-                  <th>Исполнитель</th>
+                  <th>
+                    <button
+                      type="button"
+                      className={`table-sort-btn${sort.field === "title" ? " is-active" : ""}`}
+                      onClick={() => toggleTableSort("title")}
+                    >
+                      <span>Задача</span>
+                      {renderSortIcon("title")}
+                    </button>
+                  </th>
+                  <th>
+                    <button
+                      type="button"
+                      className={`table-sort-btn${sort.field === "patient" ? " is-active" : ""}`}
+                      onClick={() => toggleTableSort("patient")}
+                    >
+                      <span>{user.role === "smm" ? "Операция" : "Пациент"}</span>
+                      {renderSortIcon("patient")}
+                    </button>
+                  </th>
+                  <th>
+                    <button
+                      type="button"
+                      className={`table-sort-btn${sort.field === "stage" ? " is-active" : ""}`}
+                      onClick={() => toggleTableSort("stage")}
+                    >
+                      <span>Этап</span>
+                      {renderSortIcon("stage")}
+                    </button>
+                  </th>
+                  <th>
+                    <button
+                      type="button"
+                      className={`table-sort-btn${sort.field === "status" ? " is-active" : ""}`}
+                      onClick={() => toggleTableSort("status")}
+                    >
+                      <span>Статус</span>
+                      {renderSortIcon("status")}
+                    </button>
+                  </th>
+                  <th>
+                    <button
+                      type="button"
+                      className={`table-sort-btn${sort.field === "due" ? " is-active" : ""}`}
+                      onClick={() => toggleTableSort("due")}
+                    >
+                      <span>Срок</span>
+                      {renderSortIcon("due")}
+                    </button>
+                  </th>
+                  <th>
+                    <button
+                      type="button"
+                      className={`table-sort-btn${sort.field === "assignee" ? " is-active" : ""}`}
+                      onClick={() => toggleTableSort("assignee")}
+                    >
+                      <span>Исполнитель</span>
+                      {renderSortIcon("assignee")}
+                    </button>
+                  </th>
                   <th />
                 </tr>
               </thead>
@@ -447,6 +649,30 @@ export function TasksBoard({
                                 Взять
                               </button>
                             )}
+                            {!task.archived &&
+                              (task.status === "done" ||
+                                task.status === "cancelled") && (
+                                <button
+                                  type="button"
+                                  className="quick-action-btn"
+                                  title="Перенести в архив"
+                                  onClick={() => onArchiveTask(task.id)}
+                                >
+                                  <Archive size={13} aria-hidden="true" />
+                                  В архив
+                                </button>
+                              )}
+                            {task.archived && (
+                              <button
+                                type="button"
+                                className="quick-action-btn"
+                                title="Вернуть из архива"
+                                onClick={() => onUnarchiveTask(task.id)}
+                              >
+                                <ArchiveRestore size={13} aria-hidden="true" />
+                                Вернуть
+                              </button>
+                            )}
                             <button
                               type="button"
                               className="quick-action-btn"
@@ -466,11 +692,44 @@ export function TasksBoard({
         </div>
       ) : viewMode === "kanban" ? (
         <div
-          className="tasks-kanban-scroll"
-          data-comment-anchor="tasks-kanban"
-          data-comment-label="Канбан-доска задач"
+          className={`tasks-kanban-viewport${kanbanScrollState.canLeft ? " can-left" : ""}${kanbanScrollState.canRight ? " can-right" : ""}`}
         >
-          <div className="tasks-kanban">
+          {(kanbanScrollState.canLeft || kanbanScrollState.canRight) && (
+            <div className="kanban-scroll-bar">
+              <span className="muted small-copy">
+                На доске {visibleKanbanColumns.length} столбцов — прокрутите
+                горизонтально или используйте стрелки
+              </span>
+              <div className="kanban-scroll-controls">
+                <button
+                  type="button"
+                  className="kanban-scroll-btn"
+                  aria-label="Прокрутить доску влево"
+                  disabled={!kanbanScrollState.canLeft}
+                  onClick={() => scrollKanbanBy(-320)}
+                >
+                  <ChevronLeft size={16} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className="kanban-scroll-btn"
+                  aria-label="Прокрутить доску вправо"
+                  disabled={!kanbanScrollState.canRight}
+                  onClick={() => scrollKanbanBy(320)}
+                >
+                  <ChevronRight size={16} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          )}
+          <div
+            ref={kanbanScrollRef}
+            className="tasks-kanban-scroll"
+            onScroll={updateKanbanScroll}
+            data-comment-anchor="tasks-kanban"
+            data-comment-label="Канбан-доска задач"
+          >
+            <div className="tasks-kanban">
             {visibleKanbanColumns.map((col) => {
               const isCollapsed = Boolean(collapsedKanbanCols[col.id]);
               const canDrop = Boolean(col.droppableStatus);
@@ -497,11 +756,7 @@ export function TasksBoard({
                         event.dataTransfer.getData("text/plain") || dragTaskId;
                       setDragTaskId(null);
                       if (droppedId && col.droppableStatus) {
-                        if (col.droppableStatus === "done") {
-                          onRequestCompleteTask(droppedId);
-                        } else {
-                          onStatusChange(droppedId, col.droppableStatus);
-                        }
+                        handleKanbanDrop(droppedId, col.droppableStatus);
                       }
                     }}
                   >
@@ -544,7 +799,7 @@ export function TasksBoard({
                       event.dataTransfer.getData("text/plain") || dragTaskId;
                     setDragTaskId(null);
                     if (droppedId && col.droppableStatus) {
-                      onStatusChange(droppedId, col.droppableStatus);
+                      handleKanbanDrop(droppedId, col.droppableStatus);
                     }
                   }}
                 >
@@ -555,6 +810,21 @@ export function TasksBoard({
                     />
                     <h3 title={col.label}>{col.label}</h3>
                     <span className="task-group-count">{col.tasks.length}</span>
+                    {col.id === "status:done" &&
+                      slice !== "archive" &&
+                      col.tasks.length > 0 && (
+                        <button
+                          type="button"
+                          className="kanban-collapse-btn"
+                          aria-label="Перенести все выполненные в архив"
+                          title="В архив все выполненные"
+                          onClick={() =>
+                            onArchiveAllDone(col.tasks.map((item) => item.id))
+                          }
+                        >
+                          <Archive size={14} aria-hidden="true" />
+                        </button>
+                      )}
                     <button
                       type="button"
                       className="kanban-collapse-btn"
@@ -584,11 +854,14 @@ export function TasksBoard({
                         const overdue = isTaskOverdue(task);
                         const showTake = canTakeFromQueue(task, user);
                         const isSelected = selectedTaskId === task.id;
+                        const isDraggable =
+                          canDrop &&
+                          (task.status !== "done" || canReopenTask(task, user));
 
                         return (
                           <article
                             key={task.id}
-                            draggable={canDrop && task.status !== "done"}
+                            draggable={isDraggable}
                             onDragStart={(event) => {
                               setDragTaskId(task.id);
                               event.dataTransfer.setData("text/plain", task.id);
@@ -688,24 +961,50 @@ export function TasksBoard({
                                 <Clock size={12} aria-hidden="true" />
                                 {formatDueLabel(task)}
                               </span>
-                              {assignee ? (
-                                <span
-                                  className="mini-avatar"
-                                  title={assignee.name}
-                                >
-                                  {assignee.initials}
-                                </span>
-                              ) : (
-                                showTake && (
+                              <div className="kanban-card-footer-right">
+                                {!task.archived &&
+                                  (task.status === "done" ||
+                                    task.status === "cancelled") && (
+                                    <button
+                                      type="button"
+                                      className="kanban-collapse-btn"
+                                      title="Перенести в архив"
+                                      aria-label="Перенести в архив"
+                                      onClick={() => onArchiveTask(task.id)}
+                                    >
+                                      <Archive size={13} aria-hidden="true" />
+                                    </button>
+                                  )}
+                                {task.archived && (
                                   <button
                                     type="button"
-                                    className="quick-action-btn primary-soft"
-                                    onClick={() => onTakeFromQueue(task.id)}
+                                    className="kanban-collapse-btn"
+                                    title="Вернуть из архива"
+                                    aria-label="Вернуть из архива"
+                                    onClick={() => onUnarchiveTask(task.id)}
                                   >
-                                    Взять
+                                    <ArchiveRestore size={13} aria-hidden="true" />
                                   </button>
-                                )
-                              )}
+                                )}
+                                {assignee ? (
+                                  <span
+                                    className="mini-avatar"
+                                    title={assignee.name}
+                                  >
+                                    {assignee.initials}
+                                  </span>
+                                ) : (
+                                  showTake && (
+                                    <button
+                                      type="button"
+                                      className="quick-action-btn primary-soft"
+                                      onClick={() => onTakeFromQueue(task.id)}
+                                    >
+                                      Взять
+                                    </button>
+                                  )
+                                )}
+                              </div>
                             </div>
                           </article>
                         );
@@ -715,6 +1014,7 @@ export function TasksBoard({
                 </section>
               );
             })}
+            </div>
           </div>
         </div>
       ) : (
@@ -984,6 +1284,28 @@ export function TasksBoard({
                                 >
                                   <CheckCircle2 size={14} aria-hidden="true" />
                                   Подтвердить
+                                </button>
+                              )}
+                              {!task.archived &&
+                                (task.status === "done" ||
+                                  task.status === "cancelled") && (
+                                  <button
+                                    type="button"
+                                    className="quick-action-btn"
+                                    onClick={() => onArchiveTask(task.id)}
+                                  >
+                                    <Archive size={14} aria-hidden="true" />
+                                    В архив
+                                  </button>
+                                )}
+                              {task.archived && (
+                                <button
+                                  type="button"
+                                  className="quick-action-btn"
+                                  onClick={() => onUnarchiveTask(task.id)}
+                                >
+                                  <ArchiveRestore size={14} aria-hidden="true" />
+                                  Из архива
                                 </button>
                               )}
                               <button

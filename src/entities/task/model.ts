@@ -153,6 +153,7 @@ export interface TaskHistoryEntry {
   type: TaskHistoryType;
   summary: string;
   reason?: string;
+  privateToSurgeon?: boolean;
 }
 
 export interface Task {
@@ -171,6 +172,8 @@ export interface Task {
   dueAt: string | null;
   rescheduleCount: number;
   isEscalation?: boolean;
+  archived?: boolean;
+  archivedAt?: string;
   linkedTaskId?: string;
   patientRefId: string | null;
   clinicOverride?: ClinicName;
@@ -189,13 +192,62 @@ export type TaskSliceId =
   | "team"
   | "shoots"
   | "media"
-  | "done";
+  | "done"
+  | "archive";
 
 export type TaskGrouping = "due" | "patient" | "stage";
 
 export type KanbanGrouping = "status" | "due" | "stage";
 
 export type TaskViewMode = "list" | "table" | "kanban";
+
+export type TaskSortField =
+  | "default"
+  | "due"
+  | "priority"
+  | "title"
+  | "patient"
+  | "stage"
+  | "status"
+  | "assignee"
+  | "createdAt";
+
+export type TaskSortDir = "asc" | "desc";
+
+export interface TaskSort {
+  field: TaskSortField;
+  dir: TaskSortDir;
+}
+
+export interface AppNotification {
+  id: string;
+  at: string;
+  recipientRole?: UserRole;
+  recipientId?: string | null;
+  title: string;
+  detail: string;
+  taskId?: string;
+  read: boolean;
+}
+
+export interface ImplantCatalogItem {
+  id: string;
+  brand: string;
+  model: string;
+  profile: string;
+  volumeCc: number;
+  label: string;
+}
+
+export interface SlaRule {
+  id: string;
+  title: string;
+  trigger: string;
+  timing: string;
+  recipient: string;
+  channel: string;
+  enabled: boolean;
+}
 
 export type DueBucket =
   | "overdue"

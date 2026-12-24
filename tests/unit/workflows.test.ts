@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  archiveCompletedTasks,
+  archiveTask,
   cancelTask,
   changeTaskStatus,
   cloneInitialTasks,
@@ -11,13 +13,19 @@ import {
   handleDischargePick,
   handleLabMedDecision,
   handleLeadCallOutcome,
+  handlePreferenceCardReturn,
   handleProtocolDecision,
   handleProtocolSubmit,
   handleSmmAction,
+  initialPatients,
   reassignTask,
+  reopenTaskWithReason,
   rescheduleTask,
+  setWaitingWithReason,
   takeFromQueue,
   teamMembers,
+  unarchiveTask,
+  updatePatientNote,
 } from "../../src/entities/task";
 
 const getUser = (id: string) =>
@@ -278,5 +286,156 @@ describe("Task workflows and cross-role cascades", () => {
     if (!manual.ok) return;
     expect(manual.tasks[0].origin).toBe("manual");
     expect(manual.tasks[0].assigneeId).toBeNull();
+    expect(planned.notifications?.length).toBe(2);
+    expect(
+      planned.tasks.find((t) => t.id === "t-smm-01")?.payload?.nextStepSummary,
+    ).toBeTruthy();
+  });
+
+  it("requires rework reason on reopen, notifies assignee, and supports surgeon reassignment", () => {
+    const tasks = cloneInitialTasks();
+    const completed = completeTaskWithResult(
+      tasks,
+      "t-mgr-08",
+      "Заказано",
+      manager,
+    );
+    expect(completed.ok).toBe(true);
+    if (!completed.ok) return;
+
+    expect(
+      reopenTaskWithReason(
+        completed.tasks,
+        "t-mgr-08",
+        "in_progress",
+        "   ",
+        undefined,
+        surgeon,
+      ).ok,
+    ).toBe(false);
+
+    const reopened = reopenTaskWithReason(
+      completed.tasks,
+      "t-mgr-08",
+      "in_progress",
+      "Уточнить серийный номер запасной пары",
+      "u-mgr-2",
+      surgeon,
+    );
+    expect(reopened.ok).toBe(true);
+    if (!reopened.ok) return;
+    const task = reopened.tasks.find((t) => t.id === "t-mgr-08")!;
+    expect(task.status).toBe("in_progress");
+    expect(task.assigneeId).toBe("u-mgr-2");
+    expect(reopened.notifications?.some((n) => n.recipientId === "u-mgr-2")).toBe(
+      true,
+    );
+  });
+
+  it("requires reason for waiting status, preference card return, and lab medical question", () => {
+    const tasks = cloneInitialTasks();
+    expect(setWaitingWithReason(tasks, "t-mgr-08", " ", manager).ok).toBe(false);
+    const waiting = setWaitingWithReason(
+      tasks,
+      "t-mgr-08",
+      "Ждём счёт от поставщика",
+      manager,
+    );
+    expect(waiting.ok).toBe(true);
+    if (!waiting.ok) return;
+    expect(waiting.tasks.find((t) => t.id === "t-mgr-08")?.status).toBe("waiting");
+
+    expect(handlePreferenceCardReturn(tasks, "t-sur-04", "", surgeon).ok).toBe(
+      false,
+    );
+    const spReturn = handlePreferenceCardReturn(
+      tasks,
+      "t-sur-04",
+      "Добавить нити Prolene 5-0",
+      surgeon,
+    );
+    expect(spReturn.ok).toBe(true);
+    if (!spReturn.ok) return;
+    expect(spReturn.tasks.find((t) => t.id === "t-sur-04")?.status).toBe(
+      "waiting",
+    );
+    expect(spReturn.tasks.find((t) => t.id === spReturn.createdTaskId)?.targetRole).toBe(
+      "manager",
+    );
+
+    expect(
+      handleLabMedDecision(tasks, "t-sur-01", "question", " ", surgeon).ok,
+    ).toBe(false);
+    const question = handleLabMedDecision(
+      tasks,
+      "t-sur-01",
+      "question",
+      "Риск тромбоза, предупредить пациента о переносе",
+      surgeon,
+    );
+    expect(question.ok).toBe(true);
+    if (!question.ok) return;
+    expect(question.tasks.find((t) => t.id === question.createdTaskId)?.targetRole).toBe(
+      "manager",
+    );
+  });
+
+  it("archives single/all completed tasks and unarchives them", () => {
+    const tasks = cloneInitialTasks();
+    expect(archiveTask(tasks, "t-mgr-08", manager).ok).toBe(false);
+    const done = completeTaskWithResult(tasks, "t-mgr-08", "Готово", manager);
+    expect(done.ok).toBe(true);
+    if (!done.ok) return;
+
+    const archived = archiveTask(done.tasks, "t-mgr-08", manager);
+    expect(archived.ok).toBe(true);
+    if (!archived.ok) return;
+    expect(archived.tasks.find((t) => t.id === "t-mgr-08")?.archived).toBe(true);
+
+    const restored = unarchiveTask(archived.tasks, "t-mgr-08", manager);
+    expect(restored.ok).toBe(true);
+    if (!restored.ok) return;
+    expect(restored.tasks.find((t) => t.id === "t-mgr-08")?.archived).toBe(false);
+
+    const bulk = archiveCompletedTasks(restored.tasks, ["t-mgr-08"], manager);
+    expect(bulk.ok).toBe(true);
+    if (!bulk.ok) return;
+    expect(bulk.tasks.find((t) => t.id === "t-mgr-08")?.archived).toBe(true);
+  });
+
+  it("allows only surgeon to edit medical summary and private note with privacy-scoped history", () => {
+    const tasks = cloneInitialTasks();
+    const patients = initialPatients.map((p) => ({ ...p }));
+    const patientId = patients[0].id;
+    expect(
+      updatePatientNote(
+        patients,
+        tasks,
+        patientId,
+        "t-sur-04",
+        "surgeonPrivateNote",
+        "Секрет",
+        manager,
+      ).ok,
+    ).toBe(false);
+
+    const res = updatePatientNote(
+      patients,
+      tasks,
+      patientId,
+      "t-sur-04",
+      "surgeonPrivateNote",
+      "Особый контроль рубца",
+      surgeon,
+    );
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.patients.find((p) => p.id === patientId)?.surgeonPrivateNote).toBe(
+      "Особый контроль рубца",
+    );
+    const lastEntry = res.tasks
+      .find((t) => t.id === "t-sur-04")
+      ?.history.at(-1);
+    expect(lastEntry?.privateToSurgeon).toBe(true);
   });
 });

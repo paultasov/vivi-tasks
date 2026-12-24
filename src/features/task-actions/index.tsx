@@ -1,8 +1,10 @@
-import { useState } from "react";
-import { CalendarClock, CheckCircle2, Ban, Send } from "lucide-react";
+import { useMemo, useState } from "react";
+import { CalendarClock, CheckCircle2, Ban, Search, Send } from "lucide-react";
 import {
   DEMO_NOW,
   fromLocalDateTimeInputValue,
+  implantCatalog,
+  taskDefinitions,
   teamMembers,
   toLocalDateTimeInputValue,
   toMoscowIso,
@@ -15,12 +17,14 @@ import {
   handleDischargePick,
   handleLabMedDecision,
   handleLeadCallOutcome,
+  handlePreferenceCardReturn,
   handleProtocolDecision,
   handleProtocolSubmit,
   handleSmmAction,
   handleStructuredAction,
   rescheduleTask,
 } from "../../entities/task";
+import { InfoTooltip } from "../../shared/ui";
 
 interface TargetProps {
   task: Task;
@@ -92,9 +96,23 @@ export function TaskTargetActionPanel({
   const [permissionLevel, setPermissionLevel] = useState<1 | 2 | 3>(
     user.assistantPermissionLevel ?? 2,
   );
-  const [implantText, setImplantText] = useState(
-    "Mentor MemoryGel Xtra 350cc Moderate Plus (+ запас 325cc)",
+  const [implantSearch, setImplantSearch] = useState("");
+  const [primaryImplantId, setPrimaryImplantId] = useState(
+    "imp-mentor-xtra-350-mp",
   );
+  const [spareImplantId, setSpareImplantId] = useState(
+    "imp-mentor-xtra-325-mp",
+  );
+  const [implantCustomNote, setImplantCustomNote] = useState("");
+  const filteredImplants = useMemo(() => {
+    const q = implantSearch.trim().toLowerCase();
+    if (!q) return implantCatalog;
+    return implantCatalog.filter((item) =>
+      `${item.brand} ${item.model} ${item.profile} ${item.volumeCc}cc`
+        .toLowerCase()
+        .includes(q),
+    );
+  }, [implantSearch]);
   const [checklist, setChecklist] = useState<
     Array<{ id: string; label: string; done: boolean }>
   >(() =>
@@ -108,14 +126,21 @@ export function TaskTargetActionPanel({
   );
 
   if (task.status === "done" || task.status === "cancelled") {
+    const nextStep =
+      typeof task.payload?.nextStepSummary === "string"
+        ? task.payload.nextStepSummary
+        : null;
     return (
       <div className="action-done-banner">
         <CheckCircle2 size={16} aria-hidden="true" />
-        <span>
-          {task.status === "done"
-            ? "Задача выполнена. Подробности зафиксированы в истории."
-            : "Задача отменена."}
-        </span>
+        <div className="action-done-copy">
+          <span>
+            {task.status === "done"
+              ? "Задача выполнена. Подробности зафиксированы в истории."
+              : "Задача отменена."}
+          </span>
+          {nextStep && <small className="action-done-next">{nextStep}</small>}
+        </div>
       </div>
     );
   }
@@ -466,24 +491,35 @@ export function TaskTargetActionPanel({
             onChange={(event) => setComment(event.target.value)}
           />
         </label>
-        <div className="segmented-control compact" role="group" aria-label="Уровень прав протокола">
-          <button
-            type="button"
-            aria-pressed={permissionLevel === 2}
-            className={permissionLevel === 2 ? "active" : ""}
-            onClick={() => setPermissionLevel(2)}
-          >
-            Ур. 2 · На проверку
-          </button>
-          <button
-            type="button"
-            aria-pressed={permissionLevel === 3}
-            className={permissionLevel === 3 ? "active" : ""}
-            onClick={() => setPermissionLevel(3)}
-          >
-            Ур. 3 · Карт-бланш
-          </button>
+        <div className="heading-inline-info">
+          <div className="segmented-control compact" role="group" aria-label="Уровень прав протокола">
+            <button
+              type="button"
+              aria-pressed={permissionLevel === 2}
+              className={permissionLevel === 2 ? "active" : ""}
+              onClick={() => setPermissionLevel(2)}
+            >
+              Ур. 2 · На проверку
+            </button>
+            <button
+              type="button"
+              aria-pressed={permissionLevel === 3}
+              className={permissionLevel === 3 ? "active" : ""}
+              onClick={() => setPermissionLevel(3)}
+            >
+              Ур. 3 · Карт-бланш
+            </button>
+          </div>
+          <InfoTooltip
+            label="Уровни прав протокола"
+            text={taskDefinitions.protocolLevelsHelp}
+          />
         </div>
+        <p className="muted small-copy">
+          {permissionLevel === 3
+            ? "Карт-бланш (Ур. 3): протокол утверждается сразу без ожидания хирурга и открывается пациенту."
+            : "На проверку (Ур. 2): протокол уйдёт хирургу (Николай Григоряк) в срез «Требуют решения»."}
+        </p>
         <div className="action-button-row">
           {overdue48h ? (
             <button
@@ -534,9 +570,18 @@ export function TaskTargetActionPanel({
       typeof task.payload?.protocolSummary === "string"
         ? task.payload.protocolSummary
         : task.description;
+    const submittedBy =
+      typeof task.payload?.submittedBy === "string"
+        ? task.payload.submittedBy
+        : "Анна Кузнецова";
     return (
       <div className="target-action-box">
         <div className="protocol-preview">{summary}</div>
+        <p className="muted small-copy">
+          Утверждение откроет протокол пациенту и уведомит ассистента (
+          {submittedBy}). Возврат на доработку переоткроет задачу у{" "}
+          {submittedBy} с высоким приоритетом и отправит уведомление.
+        </p>
         <div className="action-button-row">
           <button
             type="button"
@@ -661,45 +706,66 @@ export function TaskTargetActionPanel({
           subMode === "acceptable" ||
           subMode === "retest" ||
           subMode === "question") && (
-          <ResultSubform
-            label={
-              subMode === "retest"
-                ? "Что нужно досдать"
-                : "Медицинское заключение / комментарий"
-            }
-            placeholder={
-              subMode === "retest"
-                ? "Например: пересдать D-димер и коагулограмму..."
-                : "Кратко зафиксируйте клиническое решение для истории..."
-            }
-            submitLabel={
-              subMode === "retest"
-                ? "Создать задачу менеджеру"
-                : subMode === "question"
-                  ? "Отметить медицинский вопрос"
-                  : "Подтвердить решение"
-            }
-            danger={subMode === "question"}
-            value={comment}
-            onChange={setComment}
-            onConfirm={() => {
-              onOutcome(
-                handleLabMedDecision(
-                  tasks,
-                  task.id,
-                  subMode as "approved" | "acceptable" | "retest" | "question",
-                  comment,
-                  user,
-                ),
-              );
-              setSubMode("");
-              setComment("");
-            }}
-            onCancel={() => {
-              setSubMode("");
-              setComment("");
-            }}
-          />
+          <>
+            {subMode === "question" && (
+              <p className="muted small-copy">
+                Операция получит статус «Есть медицинский вопрос», задача
+                останется у вас в работе с критическим приоритетом, а менеджеру
+                (Мария Соколова) автоматически создастся срочная задача
+                связаться с пациентом и подготовить перенос.
+              </p>
+            )}
+            {subMode === "retest" && (
+              <p className="muted small-copy">
+                Ваша задача перейдёт в «Ждёт ответа», а менеджеру (Мария
+                Соколова) автоматически создастся задача запросить досдачу у
+                пациента.
+              </p>
+            )}
+            <ResultSubform
+              label={
+                subMode === "retest"
+                  ? "Что нужно досдать"
+                  : subMode === "question"
+                    ? "Суть медицинского вопроса и указания менеджеру"
+                    : "Медицинское заключение / комментарий"
+              }
+              placeholder={
+                subMode === "retest"
+                  ? "Например: пересдать D-димер и коагулограмму..."
+                  : subMode === "question"
+                    ? "Например: высокий риск при текущем D-димере — предупредить пациента о возможном переносе и записать к гематологу"
+                    : "Кратко зафиксируйте клиническое решение для истории..."
+              }
+              submitLabel={
+                subMode === "retest"
+                  ? "Создать задачу менеджеру"
+                  : subMode === "question"
+                    ? "Отметить вопрос и уведомить менеджера"
+                    : "Подтвердить решение"
+              }
+              danger={subMode === "question"}
+              value={comment}
+              onChange={setComment}
+              onConfirm={() => {
+                onOutcome(
+                  handleLabMedDecision(
+                    tasks,
+                    task.id,
+                    subMode as "approved" | "acceptable" | "retest" | "question",
+                    comment,
+                    user,
+                  ),
+                );
+                setSubMode("");
+                setComment("");
+              }}
+              onCancel={() => {
+                setSubMode("");
+                setComment("");
+              }}
+            />
+          </>
         )}
       </div>
     );
@@ -708,6 +774,10 @@ export function TaskTargetActionPanel({
   if (task.kind === "SMM_PLAN_SHOOT") {
     return (
       <div className="target-action-box">
+        <p className="muted small-copy">
+          После планирования или пропуска съёмки уведомление автоматически
+          получат хирург (Николай Григоряк) и менеджер (Мария Соколова).
+        </p>
         <div className="action-button-row">
           <button
             type="button"
@@ -894,33 +964,109 @@ export function TaskTargetActionPanel({
   }
 
   if (task.kind === "OP_CHOOSE_IMPLANTS") {
+    const primaryItem = implantCatalog.find((i) => i.id === primaryImplantId);
+    const spareItem = implantCatalog.find((i) => i.id === spareImplantId);
+    const summaryText = [
+      primaryItem?.label ?? "",
+      spareItem ? `(+ запас: ${spareItem.brand} ${spareItem.volumeCc}cc)` : "",
+      implantCustomNote.trim(),
+    ]
+      .filter(Boolean)
+      .join(" ");
+
     return (
       <div className="target-action-box">
+        <div className="heading-inline-info">
+          <span className="field-label-text">
+            Подбор из каталога имплантов
+          </span>
+          <InfoTooltip
+            label="Каталог имплантов"
+            text={taskDefinitions.implantCatalogHelp}
+          />
+        </div>
+        <div className="implant-search-box">
+          <Search size={14} aria-hidden="true" />
+          <input
+            type="search"
+            aria-label="Поиск по каталогу имплантов"
+            placeholder="Поиск: Mentor, Motiva, Polytech, 325cc, High Profile..."
+            value={implantSearch}
+            onChange={(event) => setImplantSearch(event.target.value)}
+          />
+        </div>
+        <div className="implant-catalog-list" role="radiogroup" aria-label="Основная пара имплантов">
+          {filteredImplants.length === 0 ? (
+            <div className="muted small-copy implant-empty">
+              По запросу ничего не найдено — уточните бренд или объём
+            </div>
+          ) : (
+            filteredImplants.map((item) => (
+              <label key={item.id} className="radio-card implant-option-row">
+                <input
+                  type="radio"
+                  name="primary-implant"
+                  checked={primaryImplantId === item.id}
+                  onChange={() => setPrimaryImplantId(item.id)}
+                />
+                <span>
+                  <strong>
+                    {item.brand} {item.model}
+                  </strong>
+                  <small className="muted">
+                    {item.volumeCc}cc · {item.profile}
+                  </small>
+                </span>
+              </label>
+            ))
+          )}
+        </div>
         <label className="field-label">
-          Выбранные импланты (+ запасная пара)
+          Запасная пара (опционально)
+          <select
+            className="native-select"
+            value={spareImplantId}
+            onChange={(event) => setSpareImplantId(event.target.value)}
+          >
+            <option value="">Без запасной пары</option>
+            {implantCatalog.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field-label">
+          Примечание (сторона / особенности, опционально)
           <input
             type="text"
-            value={implantText}
-            onChange={(event) => setImplantText(event.target.value)}
+            placeholder="Например: L 325cc / R 350cc при асимметрии"
+            value={implantCustomNote}
+            onChange={(event) => setImplantCustomNote(event.target.value)}
           />
         </label>
+        <p className="muted small-copy">
+          После утверждения менеджеру (Мария Соколова) автоматически создастся
+          задача на заказ имплантов у поставщика.
+        </p>
         <button
           type="button"
           className="primary compact-btn"
-          disabled={!implantText.trim()}
+          disabled={!summaryText.trim()}
           onClick={() =>
             onOutcome(
               handleStructuredAction(
                 tasks,
                 task.id,
-                `Выбраны импланты: ${implantText.trim()}`,
+                `Выбраны импланты: ${summaryText}`,
                 {
+                  nextStepSummary: `Создана задача менеджеру (Мария Соколова) на заказ: ${summaryText}.`,
                   spawnManagerTask: {
                     kind: "OP_ORDER_IMPLANTS",
                     stage: "op_prep",
-                    title: `Заказать импланты: ${implantText.trim()}`,
+                    title: `Заказать импланты: ${summaryText}`,
                     description:
-                      "Хирург выбрал параметры имплантов. Оформите заказ у поставщика.",
+                      "Хирург выбрал параметры имплантов из каталога. Оформите заказ у поставщика.",
                     priority: "high",
                   },
                 },
@@ -931,6 +1077,99 @@ export function TaskTargetActionPanel({
         >
           Утвердить и передать на заказ
         </button>
+      </div>
+    );
+  }
+
+  if (task.kind === "OP_SP_REVIEW") {
+    return (
+      <div className="target-action-box">
+        <p className="muted small-copy">
+          Утверждённая карточка автоматически отправляется операционной сестре
+          за 24 ч и за 2 ч до операции. Если нужны правки, нажмите «Нужна
+          доработка» — срочная задача уйдёт менеджеру (Мария Соколова).
+        </p>
+        <div className="action-button-row">
+          <button
+            type="button"
+            className="primary compact-btn"
+            onClick={() => {
+              setComment("");
+              setSubMode(subMode === "sp_approve" ? "" : "sp_approve");
+            }}
+          >
+            Утвердить Surgeon’s Preference Card
+          </button>
+          <button
+            type="button"
+            className="danger-ghost-btn"
+            onClick={() => {
+              setComment("");
+              setSubMode(subMode === "sp_return" ? "" : "sp_return");
+            }}
+          >
+            Нужна доработка
+          </button>
+        </div>
+        {subMode === "sp_approve" && (
+          <ResultSubform
+            label="Комментарий к утверждению"
+            placeholder="Например: состав проверен, всё готово к операционной"
+            submitLabel="Утвердить и отправить оперблоку"
+            value={comment}
+            onChange={setComment}
+            onConfirm={() => {
+              onOutcome(
+                handleStructuredAction(
+                  tasks,
+                  task.id,
+                  "Surgeon’s Preference Card утверждена",
+                  {
+                    comment,
+                    nextStepSummary:
+                      "Карточка отправлена операционной сестре и менеджеру (Мария Соколова). Повторное напоминание уйдёт за 2 часа до операции.",
+                    notifyRecipients: [
+                      {
+                        id: "u-mgr-1",
+                        role: "manager",
+                        title: "Preference Card утверждена хирургом",
+                        detail: `${user.name} утвердил(а) состав инструментов и имплантов: ${comment.trim()}`,
+                      },
+                    ],
+                  },
+                  user,
+                ),
+              );
+              setSubMode("");
+              setComment("");
+            }}
+            onCancel={() => {
+              setSubMode("");
+              setComment("");
+            }}
+          />
+        )}
+        {subMode === "sp_return" && (
+          <ResultSubform
+            label="Что нужно изменить в Preference Card"
+            placeholder="Например: добавить запасной шовный материал Prolene 5-0 и ретрактор..."
+            submitLabel="Отправить на доработку менеджеру"
+            danger
+            value={comment}
+            onChange={setComment}
+            onConfirm={() => {
+              onOutcome(
+                handlePreferenceCardReturn(tasks, task.id, comment, user),
+              );
+              setSubMode("");
+              setComment("");
+            }}
+            onCancel={() => {
+              setSubMode("");
+              setComment("");
+            }}
+          />
+        )}
       </div>
     );
   }
@@ -1063,10 +1302,8 @@ export function TaskTargetActionPanel({
   }
 
   const quickButtonLabel =
-    task.kind === "OP_SP_REVIEW"
-      ? "Утвердить Surgeon’s Preference Card"
-      : task.kind === "DRESSING_CONFIRM"
-        ? "Подтвердить слот перевязки"
+    task.kind === "DRESSING_CONFIRM"
+      ? "Подтвердить слот перевязки"
         : task.kind === "MEDIA_DELETE_REQ"
           ? "Удалить материал"
           : task.kind === "LAB_ORG_MISSING"

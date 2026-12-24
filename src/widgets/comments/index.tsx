@@ -7,6 +7,7 @@ import {
 } from "react";
 import {
   Crosshair,
+  GripVertical,
   LocateFixed,
   MessageSquare,
   MousePointer2,
@@ -140,6 +141,102 @@ export function Comments() {
   } | null>(null);
   const [transferMessage, setTransferMessage] = useState("");
   const [transferError, setTransferError] = useState("");
+  const toolbarWrap = useRef<HTMLDivElement>(null);
+  const [toolbarPos, setToolbarPos] = useState<{ x: number; y: number } | null>(
+    () => {
+      try {
+        const raw = window.sessionStorage.getItem("vivi-tasks-review-toolbar-pos");
+        if (!raw) return null;
+        const parsed = JSON.parse(raw) as { x?: unknown; y?: unknown };
+        if (typeof parsed.x === "number" && typeof parsed.y === "number") {
+          return { x: parsed.x, y: parsed.y };
+        }
+      } catch {
+        return null;
+      }
+      return null;
+    },
+  );
+  const [draggingToolbar, setDraggingToolbar] = useState(false);
+  const dragState = useRef<{
+    pointerId: number;
+    offsetX: number;
+    offsetY: number;
+  } | null>(null);
+
+  const clampToolbarPos = useCallback((x: number, y: number) => {
+    const el = toolbarWrap.current;
+    const width = el?.offsetWidth ?? 210;
+    const height = el?.offsetHeight ?? 48;
+    const pad = 8;
+    return {
+      x: Math.max(pad, Math.min(window.innerWidth - width - pad, x)),
+      y: Math.max(pad, Math.min(window.innerHeight - height - pad, y)),
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!toolbarPos) return;
+    const onResize = () => {
+      setToolbarPos((current) =>
+        current ? clampToolbarPos(current.x, current.y) : null,
+      );
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [toolbarPos, clampToolbarPos]);
+
+  const startToolbarDrag = (event: React.PointerEvent<HTMLButtonElement>) => {
+    if (event.button !== 0) return;
+    const el = toolbarWrap.current;
+    if (!el) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const rect = el.getBoundingClientRect();
+    dragState.current = {
+      pointerId: event.pointerId,
+      offsetX: event.clientX - rect.left,
+      offsetY: event.clientY - rect.top,
+    };
+    setDraggingToolbar(true);
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  const moveToolbarDrag = (event: React.PointerEvent<HTMLButtonElement>) => {
+    const state = dragState.current;
+    if (!state || state.pointerId !== event.pointerId) return;
+    event.preventDefault();
+    const next = clampToolbarPos(
+      event.clientX - state.offsetX,
+      event.clientY - state.offsetY,
+    );
+    setToolbarPos(next);
+  };
+
+  const endToolbarDrag = (event: React.PointerEvent<HTMLButtonElement>) => {
+    const state = dragState.current;
+    if (!state || state.pointerId !== event.pointerId) return;
+    dragState.current = null;
+    setDraggingToolbar(false);
+    try {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    } catch {
+      return;
+    }
+    const next = clampToolbarPos(
+      event.clientX - state.offsetX,
+      event.clientY - state.offsetY,
+    );
+    setToolbarPos(next);
+    try {
+      window.sessionStorage.setItem(
+        "vivi-tasks-review-toolbar-pos",
+        JSON.stringify(next),
+      );
+    } catch {
+      return;
+    }
+  };
   const begin = useCallback(() => {
     setSelectedId(null);
     setPinsVisible(true);
@@ -646,11 +743,43 @@ export function Comments() {
         ))}
       </div>
       <div
-        className="review-toolbar"
+        ref={toolbarWrap}
+        className={`review-toolbar${draggingToolbar ? " is-dragging" : ""}`}
+        style={
+          toolbarPos
+            ? {
+                left: `${toolbarPos.x}px`,
+                top: `${toolbarPos.y}px`,
+                right: "auto",
+                bottom: "auto",
+              }
+            : undefined
+        }
         data-comment-ui="true"
         aria-label="Инструменты комментариев"
       >
         <button
+          type="button"
+          className="review-drag-handle"
+          aria-label="Переместить панель комментариев"
+          title="Перетащить панель комментариев"
+          onPointerDown={startToolbarDrag}
+          onPointerMove={moveToolbarDrag}
+          onPointerUp={endToolbarDrag}
+          onPointerCancel={endToolbarDrag}
+          onDoubleClick={() => {
+            setToolbarPos(null);
+            try {
+              window.sessionStorage.removeItem("vivi-tasks-review-toolbar-pos");
+            } catch {
+              return;
+            }
+          }}
+        >
+          <GripVertical size={15} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
           ref={toolbar}
           className={panelOpen ? "active" : ""}
           aria-label="Комментарии к макету"
@@ -665,6 +794,7 @@ export function Comments() {
           <span>Комментарии</span>
         </button>
         <button
+          type="button"
           className={`review-count ${pinsVisible ? "active" : ""}`}
           aria-label="Показать метки комментариев"
           aria-pressed={pinsVisible}
@@ -678,6 +808,7 @@ export function Comments() {
         </button>
         <span className="review-toolbar-divider" />
         <button
+          type="button"
           className={placing ? "active" : ""}
           aria-label={
             placing

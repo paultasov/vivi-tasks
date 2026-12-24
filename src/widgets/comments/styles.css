@@ -11,6 +11,25 @@
   border-radius: 999px;
   background: var(--card);
   box-shadow: 0 4px 24px rgb(41 37 34 / 0.12);
+  user-select: none;
+}
+.review-toolbar.is-dragging {
+  box-shadow: 0 12px 32px rgb(41 37 34 / 0.22);
+  cursor: grabbing;
+}
+.review-toolbar > button.review-drag-handle {
+  padding: 8px 4px 8px 8px;
+  color: var(--muted);
+  cursor: grab;
+  touch-action: none;
+}
+.review-toolbar.is-dragging > button.review-drag-handle {
+  cursor: grabbing;
+  color: var(--ink);
+}
+.review-toolbar > button.review-drag-handle:hover {
+  color: var(--ink);
+  background: transparent;
 }
 .review-toolbar > button {
   display: flex;

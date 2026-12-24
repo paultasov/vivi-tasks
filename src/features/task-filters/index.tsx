@@ -1,5 +1,12 @@
 import * as Popover from "@radix-ui/react-popover";
-import { Columns3, List, RotateCcw, SlidersHorizontal, Table2 } from "lucide-react";
+import {
+  ArrowUpDown,
+  Columns3,
+  List,
+  RotateCcw,
+  SlidersHorizontal,
+  Table2,
+} from "lucide-react";
 import {
   clinics,
   defaultTaskFilters,
@@ -16,6 +23,9 @@ import {
   type TaskGrouping,
   type TaskOrigin,
   type TaskPriority,
+  type TaskSort,
+  type TaskSortDir,
+  type TaskSortField,
   type TaskStage,
   type TaskStatus,
   type TaskViewMode,
@@ -35,12 +45,14 @@ interface Props {
   grouping: TaskGrouping;
   kanbanGrouping: KanbanGrouping;
   viewMode: TaskViewMode;
+  sort: TaskSort;
   kanbanColumns?: KanbanColumnMeta[];
   hiddenKanbanCols?: string[];
   onFiltersChange: (next: TaskFilters) => void;
   onGroupingChange: (next: TaskGrouping) => void;
   onKanbanGroupingChange: (next: KanbanGrouping) => void;
   onViewModeChange: (next: TaskViewMode) => void;
+  onSortChange: (next: TaskSort) => void;
   onToggleKanbanCol?: (colId: string) => void;
   onShowAllKanbanCols?: () => void;
 }
@@ -51,12 +63,14 @@ export function TaskFiltersBar({
   grouping,
   kanbanGrouping,
   viewMode,
+  sort,
   kanbanColumns = [],
   hiddenKanbanCols = [],
   onFiltersChange,
   onGroupingChange,
   onKanbanGroupingChange,
   onViewModeChange,
+  onSortChange,
   onToggleKanbanCol,
   onShowAllKanbanCols,
 }: Props) {
@@ -131,6 +145,21 @@ export function TaskFiltersBar({
     { value: "auto", label: "Автоматические" },
     { value: "manual", label: "Ручные" },
   ];
+
+  const sortOptions: SelectOption[] = [
+    { value: "default:asc", label: "Сортировка: приоритет и срок" },
+    { value: "due:asc", label: "Срок: сначала ближайшие" },
+    { value: "due:desc", label: "Срок: сначала поздние" },
+    { value: "priority:asc", label: "Приоритет: сначала критические" },
+    { value: "title:asc", label: "Название: А → Я" },
+    { value: "patient:asc", label: isSmm ? "Операция: А → Я" : "Пациент: А → Я" },
+    { value: "stage:asc", label: "Этап: по порядку пути" },
+    { value: "createdAt:desc", label: "Сначала новые" },
+  ];
+  const sortKey = `${sort.field}:${sort.dir}`;
+  const currentSortValue = sortOptions.some((opt) => opt.value === sortKey)
+    ? sortKey
+    : "default:asc";
 
   const groupingOptions: Array<{ id: TaskGrouping; label: string }> = [
     { id: "due", label: "По срокам" },
@@ -440,6 +469,29 @@ export function TaskFiltersBar({
             }
             options={originOptions}
           />
+        </div>
+
+        <div
+          className="filter-field filter-field-sort"
+          data-comment-anchor="filter:sort"
+          data-comment-label="Сортировка задач"
+        >
+          <span className="sort-icon-prefix" aria-hidden="true">
+            <ArrowUpDown size={14} />
+          </span>
+          <Select
+            label="Сортировка"
+            value={currentSortValue}
+            onValueChange={(value) => {
+              const [field, dir] = value.split(":") as [
+                TaskSortField,
+                TaskSortDir,
+              ];
+              onSortChange({ field, dir });
+            }}
+            options={sortOptions}
+          />
+          <InfoTooltip label="Сортировка" text={taskDefinitions.sortHelp} />
         </div>
 
         {hasActiveFilters && (

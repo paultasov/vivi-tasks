@@ -1,10 +1,13 @@
 import { useState } from "react";
 import {
   AlertTriangle,
+  Archive,
+  ArchiveRestore,
   Ban,
   CalendarClock,
   Clock,
   Lock,
+  Pencil,
   Undo2,
   UserPlus,
 } from "lucide-react";
@@ -28,6 +31,8 @@ import {
   isTaskOverdue,
   maskPatientForRole,
   priorityLabels,
+  reopenTaskWithReason,
+  setWaitingWithReason,
   stageLabels,
   statusLabels,
   taskDefinitions,
@@ -45,18 +50,35 @@ import {
 } from "../../features/task-actions";
 import { Drawer, InfoTooltip, Select, type SelectOption } from "../../shared/ui";
 
+export type DrawerInitialPrompt =
+  | null
+  | { type: "complete" }
+  | { type: "waiting" }
+  | {
+      type: "reopen";
+      targetStatus: Exclude<TaskStatus, "done" | "cancelled">;
+    };
+
 interface Props {
   task: Task;
   tasks: Task[];
   patients: PatientSummary[];
   user: TeamMember;
-  initialCompletePrompt?: boolean;
+  initialPrompt?: DrawerInitialPrompt;
   onClose: () => void;
   onOutcome: (outcome: WorkflowOutcome) => void;
   onStatusChange: (taskId: string, status: TaskStatus) => void;
   onReassign: (taskId: string, assigneeId: string | null) => void;
   onTakeFromQueue: (taskId: string) => void;
   onAddComment: (taskId: string, text: string) => void;
+  onArchiveTask: (taskId: string) => void;
+  onUnarchiveTask: (taskId: string) => void;
+  onUpdatePatientNote: (
+    patientId: string,
+    taskId: string,
+    field: "medicalSummary" | "surgeonPrivateNote",
+    value: string,
+  ) => void;
 }
 
 export function TaskDrawer({
@@ -64,20 +86,43 @@ export function TaskDrawer({
   tasks,
   patients,
   user,
-  initialCompletePrompt = false,
+  initialPrompt = null,
   onClose,
   onOutcome,
   onStatusChange,
   onReassign,
   onTakeFromQueue,
   onAddComment,
+  onArchiveTask,
+  onUnarchiveTask,
+  onUpdatePatientNote,
 }: Props) {
   const [showReschedule, setShowReschedule] = useState(false);
   const [showCancel, setShowCancel] = useState(false);
   const [showCompletePrompt, setShowCompletePrompt] = useState(
-    initialCompletePrompt && task.status !== "done",
+    initialPrompt?.type === "complete" && task.status !== "done",
   );
   const [completeResult, setCompleteResult] = useState("");
+  const [showWaitingPrompt, setShowWaitingPrompt] = useState(
+    initialPrompt?.type === "waiting" && task.status !== "waiting",
+  );
+  const [waitingReason, setWaitingReason] = useState("");
+  const [reopenTargetStatus, setReopenTargetStatus] = useState<Exclude<
+    TaskStatus,
+    "done" | "cancelled"
+  > | null>(
+    initialPrompt?.type === "reopen" && task.status === "done"
+      ? initialPrompt.targetStatus
+      : null,
+  );
+  const [reopenReason, setReopenReason] = useState("");
+  const [reopenAssigneeId, setReopenAssigneeId] = useState<string>(
+    task.assigneeId ?? "__queue__",
+  );
+  const [editingField, setEditingField] = useState<
+    "medicalSummary" | "surgeonPrivateNote" | null
+  >(null);
+  const [editingValue, setEditingValue] = useState("");
 
   if (!canViewTask(task, user, patients)) {
     return null;
@@ -174,12 +219,31 @@ export function TaskDrawer({
                 label="Статус задачи"
                 value={task.status}
                 onValueChange={(value) => {
-                  if (value === "done" && task.status !== "done") {
+                  const next = value as TaskStatus;
+                  if (next === task.status) return;
+                  if (task.status === "done" && next !== "done" && next !== "cancelled") {
+                    setShowCompletePrompt(false);
+                    setShowWaitingPrompt(false);
+                    setReopenAssigneeId(task.assigneeId ?? "__queue__");
+                    setReopenTargetStatus(next);
+                    return;
+                  }
+                  if (next === "done" && task.status !== "done") {
+                    setShowWaitingPrompt(false);
+                    setReopenTargetStatus(null);
                     setShowCompletePrompt(true);
                     return;
                   }
+                  if (next === "waiting" && task.status !== "waiting") {
+                    setShowCompletePrompt(false);
+                    setReopenTargetStatus(null);
+                    setShowWaitingPrompt(true);
+                    return;
+                  }
                   setShowCompletePrompt(false);
-                  onStatusChange(task.id, value as TaskStatus);
+                  setShowWaitingPrompt(false);
+                  setReopenTargetStatus(null);
+                  onStatusChange(task.id, next);
                 }}
                 options={statusOptions}
               />
@@ -222,6 +286,10 @@ export function TaskDrawer({
 
         {showCompletePrompt && task.status !== "done" && (
           <div className="inline-subform complete-result-box">
+            <p className="muted small-copy">
+              Чтобы перевести задачу в «Выполнена», выберите целевое действие
+              ниже или кратко зафиксируйте результат выполнения:
+            </p>
             <label className="field-label">
               Результат выполнения (Обязательно *)
               <textarea
@@ -266,6 +334,128 @@ export function TaskDrawer({
           </div>
         )}
 
+        {showWaitingPrompt && task.status !== "waiting" && (
+          <div className="inline-subform complete-result-box">
+            <p className="muted small-copy">
+              Для перевода в статус «Ждёт ответа» укажите, кого или чего ждём —
+              это зафиксируется в хронологии:
+            </p>
+            <label className="field-label">
+              Причина ожидания (Обязательно *)
+              <textarea
+                required
+                autoFocus
+                placeholder="Например: ждём скан анализов от пациента или подтверждение поставщика..."
+                value={waitingReason}
+                onChange={(event) => setWaitingReason(event.target.value)}
+              />
+            </label>
+            <div className="action-button-row">
+              <button
+                type="button"
+                className="primary compact-btn"
+                disabled={!waitingReason.trim()}
+                onClick={() => {
+                  const outcome = setWaitingWithReason(
+                    tasks,
+                    task.id,
+                    waitingReason,
+                    user,
+                  );
+                  onOutcome(outcome);
+                  if (outcome.ok) {
+                    setWaitingReason("");
+                    setShowWaitingPrompt(false);
+                  }
+                }}
+              >
+                Перевести в «Ждёт ответа»
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setWaitingReason("");
+                  setShowWaitingPrompt(false);
+                }}
+              >
+                Отмена
+              </button>
+            </div>
+          </div>
+        )}
+
+        {reopenTargetStatus && task.status === "done" && (
+          <div className="inline-subform complete-result-box">
+            <p className="muted small-copy">
+              Возврат выполненной задачи в статус «
+              {statusLabels[reopenTargetStatus]}». Уведомление автоматически
+              уйдёт ответственному.
+            </p>
+            {user.role === "surgeon" && (
+              <div className="assignee-control">
+                <span className="field-label-text">
+                  Ответственный за доработку
+                </span>
+                <Select
+                  label="Ответственный за доработку"
+                  value={reopenAssigneeId}
+                  onValueChange={setReopenAssigneeId}
+                  options={assigneeOptions}
+                />
+              </div>
+            )}
+            <label className="field-label">
+              Что именно нужно доработать (Обязательно *)
+              <textarea
+                required
+                autoFocus
+                placeholder="Опишите замечание, чтобы исполнитель понимал, что исправить..."
+                value={reopenReason}
+                onChange={(event) => setReopenReason(event.target.value)}
+              />
+            </label>
+            <div className="action-button-row">
+              <button
+                type="button"
+                className="primary compact-btn"
+                disabled={!reopenReason.trim()}
+                onClick={() => {
+                  const nextAssignee =
+                    user.role === "surgeon"
+                      ? reopenAssigneeId === "__queue__"
+                        ? null
+                        : reopenAssigneeId
+                      : undefined;
+                  const outcome = reopenTaskWithReason(
+                    tasks,
+                    task.id,
+                    reopenTargetStatus,
+                    reopenReason,
+                    nextAssignee,
+                    user,
+                  );
+                  onOutcome(outcome);
+                  if (outcome.ok) {
+                    setReopenReason("");
+                    setReopenTargetStatus(null);
+                  }
+                }}
+              >
+                Вернуть в работу
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setReopenReason("");
+                  setReopenTargetStatus(null);
+                }}
+              >
+                Отмена
+              </button>
+            </div>
+          </div>
+        )}
+
         {task.description && (
           <p className="drawer-description">{task.description}</p>
         )}
@@ -283,7 +473,13 @@ export function TaskDrawer({
 
         {spItems && spItems.length > 0 && (
           <div className="drawer-callout">
-            <strong>Состав Surgeon’s Preference Card</strong>
+            <div className="heading-inline-info">
+              <strong>Состав Surgeon’s Preference Card</strong>
+              <InfoTooltip
+                label="Как формируется Preference Card"
+                text={taskDefinitions.spCardHelp}
+              />
+            </div>
             <ul className="compact-list">
               {spItems.map((item) => (
                 <li key={item}>{item}</li>
@@ -306,16 +502,18 @@ export function TaskDrawer({
         <section
           className="drawer-section"
           data-comment-anchor="drawer-context"
-          data-comment-label="Контекст пациента"
+          data-comment-label="Карточка пациента"
         >
           <div className="heading-inline-info">
             <h3>
               {masked?.isSmmMasked
-                ? "Контекст съёмки / материалов"
-                : "Контекст пациента"}
+                ? "Данные съёмки / материалов"
+                : masked && masked.patientId === null
+                  ? "Данные лида"
+                  : "Карточка пациента"}
             </h3>
             <InfoTooltip
-              label="Контекст пациента"
+              label="Карточка пациента"
               text={taskDefinitions.patientContextHelp[user.role]}
             />
           </div>
@@ -440,10 +638,64 @@ export function TaskDrawer({
                 </div>
               )}
 
-              {masked.medicalSummary && (
+              {(masked.medicalSummary || user.role === "surgeon") && (
                 <div className="medical-note">
-                  <span className="context-key">Медицинская сводка</span>
-                  <p>{masked.medicalSummary}</p>
+                  <div className="note-head-row">
+                    <span className="context-key">Медицинская сводка</span>
+                    {user.role === "surgeon" &&
+                      editingField !== "medicalSummary" && (
+                        <button
+                          type="button"
+                          className="note-edit-btn"
+                          onClick={() => {
+                            setEditingField("medicalSummary");
+                            setEditingValue(masked.medicalSummary ?? "");
+                          }}
+                        >
+                          <Pencil size={12} aria-hidden="true" />
+                          Изменить
+                        </button>
+                      )}
+                  </div>
+                  {editingField === "medicalSummary" ? (
+                    <div className="note-inline-editor">
+                      <textarea
+                        autoFocus
+                        value={editingValue}
+                        placeholder="Введите медицинскую сводку..."
+                        onChange={(event) =>
+                          setEditingValue(event.target.value)
+                        }
+                      />
+                      <div className="action-button-row">
+                        <button
+                          type="button"
+                          className="primary compact-btn"
+                          onClick={() => {
+                            onUpdatePatientNote(
+                              masked.id,
+                              task.id,
+                              "medicalSummary",
+                              editingValue,
+                            );
+                            setEditingField(null);
+                          }}
+                        >
+                          Сохранить
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingField(null)}
+                        >
+                          Отмена
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className={!masked.medicalSummary ? "muted" : undefined}>
+                      {masked.medicalSummary ?? "Не заполнена"}
+                    </p>
+                  )}
                 </div>
               )}
 
@@ -454,13 +706,72 @@ export function TaskDrawer({
                 </div>
               )}
 
-              {masked.surgeonPrivateNote && (
+              {(masked.surgeonPrivateNote || user.role === "surgeon") && (
                 <div className="private-note">
-                  <span className="context-key">
-                    <Lock size={12} aria-hidden="true" /> Приватная заметка
-                    хирурга
-                  </span>
-                  <p>{masked.surgeonPrivateNote}</p>
+                  <div className="note-head-row">
+                    <span className="context-key">
+                      <Lock size={12} aria-hidden="true" /> Приватная заметка
+                      хирурга
+                    </span>
+                    {user.role === "surgeon" &&
+                      editingField !== "surgeonPrivateNote" && (
+                        <button
+                          type="button"
+                          className="note-edit-btn"
+                          onClick={() => {
+                            setEditingField("surgeonPrivateNote");
+                            setEditingValue(masked.surgeonPrivateNote ?? "");
+                          }}
+                        >
+                          <Pencil size={12} aria-hidden="true" />
+                          Изменить
+                        </button>
+                      )}
+                  </div>
+                  {editingField === "surgeonPrivateNote" ? (
+                    <div className="note-inline-editor">
+                      <textarea
+                        autoFocus
+                        value={editingValue}
+                        placeholder="Видна только вам..."
+                        onChange={(event) =>
+                          setEditingValue(event.target.value)
+                        }
+                      />
+                      <div className="action-button-row">
+                        <button
+                          type="button"
+                          className="primary compact-btn"
+                          onClick={() => {
+                            onUpdatePatientNote(
+                              masked.id,
+                              task.id,
+                              "surgeonPrivateNote",
+                              editingValue,
+                            );
+                            setEditingField(null);
+                          }}
+                        >
+                          Сохранить
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingField(null)}
+                        >
+                          Отмена
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <p
+                      className={
+                        !masked.surgeonPrivateNote ? "muted" : undefined
+                      }
+                    >
+                      {masked.surgeonPrivateNote ??
+                        "Заметок пока нет (видны только хирургу)"}
+                    </p>
+                  )}
                 </div>
               )}
             </div>
@@ -568,6 +879,25 @@ export function TaskDrawer({
                   Перенести срок
                 </button>
               )}
+              {!task.archived &&
+                (task.status === "done" || task.status === "cancelled") && (
+                  <button
+                    type="button"
+                    onClick={() => onArchiveTask(task.id)}
+                  >
+                    <Archive size={15} aria-hidden="true" />
+                    Перенести в архив
+                  </button>
+                )}
+              {task.archived && (
+                <button
+                  type="button"
+                  onClick={() => onUnarchiveTask(task.id)}
+                >
+                  <ArchiveRestore size={15} aria-hidden="true" />
+                  Вернуть из архива
+                </button>
+              )}
               {canCancelTask(task, user) && (
                 <button
                   type="button"
@@ -610,31 +940,74 @@ export function TaskDrawer({
           data-comment-anchor="drawer-history"
           data-comment-label="Комментарии и история"
         >
-          <div className="heading-inline-info">
-            <h3>Комментарии и история ({task.history.length})</h3>
-            <InfoTooltip
-              label="Комментарии и история"
-              text={taskDefinitions.historyHelp}
-            />
-          </div>
-          <TaskCommentForm onSubmit={(text) => onAddComment(task.id, text)} />
-          <ol className="history-timeline">
-            {[...task.history].reverse().map((item) => (
-              <li key={item.id} className={`history-item type-${item.type}`}>
-                <div className="history-item-head">
-                  <strong>{item.actorName}</strong>
-                  <time dateTime={item.at}>{formatHistoryDate(item.at)}</time>
+          {(() => {
+            const visibleHistory = task.history.filter(
+              (item) => !item.privateToSurgeon || user.role === "surgeon",
+            );
+            const typeLabels: Record<string, string> = {
+              created: "Создана",
+              assigned: "Назначение",
+              status_changed: "Статус",
+              rescheduled: "Перенос",
+              action: "Действие",
+              auto_closed: "Автозакрытие",
+              cancelled: "Отмена",
+              comment: "Комментарий",
+            };
+            return (
+              <>
+                <div className="heading-inline-info">
+                  <h3>Хронология и комментарии ({visibleHistory.length})</h3>
+                  <InfoTooltip
+                    label="Хронология и комментарии"
+                    text={taskDefinitions.historyHelp}
+                  />
                 </div>
-                <p>{item.summary}</p>
-                {item.reason && (
-                  <p className="history-reason">
-                    {item.type === "action" ? "Результат" : "Причина"}:{" "}
-                    {item.reason}
-                  </p>
-                )}
-              </li>
-            ))}
-          </ol>
+                <TaskCommentForm
+                  onSubmit={(text) => onAddComment(task.id, text)}
+                />
+                <ol className="history-timeline">
+                  {[...visibleHistory].reverse().map((item) => (
+                    <li
+                      key={item.id}
+                      className={`history-item type-${item.type}`}
+                    >
+                      <span
+                        className={`timeline-node type-${item.type}`}
+                        aria-hidden="true"
+                      />
+                      <div className="history-card">
+                        <div className="history-item-head">
+                          <div className="history-actor-wrap">
+                            <strong>{item.actorName}</strong>
+                            <span className="history-type-tag">
+                              {typeLabels[item.type] ?? item.type}
+                            </span>
+                            {item.privateToSurgeon && (
+                              <span className="history-type-tag is-private">
+                                <Lock size={10} aria-hidden="true" />
+                                Личное
+                              </span>
+                            )}
+                          </div>
+                          <time dateTime={item.at}>
+                            {formatHistoryDate(item.at)}
+                          </time>
+                        </div>
+                        <p>{item.summary}</p>
+                        {item.reason && (
+                          <p className="history-reason">
+                            {item.type === "action" ? "Результат" : "Причина"}:{" "}
+                            {item.reason}
+                          </p>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </>
+            );
+          })()}
         </section>
       </div>
     </Drawer>

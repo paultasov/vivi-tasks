@@ -1,4 +1,4 @@
-import { stageLabels, stageOrder } from "./catalog";
+import { getMemberById, stageLabels, stageOrder, statusLabels } from "./catalog";
 import {
   canViewTask,
   findPatient,
@@ -14,6 +14,7 @@ import {
   type TaskGrouping,
   type TaskPriority,
   type TaskSliceId,
+  type TaskSort,
   type TeamMember,
   type UserRole,
 } from "./model";
@@ -41,10 +42,23 @@ export const defaultTaskFilters: TaskFilters = {
   origin: "",
 };
 
+export const defaultTaskSort: TaskSort = {
+  field: "default",
+  dir: "asc",
+};
+
 const priorityWeight: Record<TaskPriority, number> = {
   critical: 0,
   high: 1,
   normal: 2,
+};
+
+const statusWeight: Record<Task["status"], number> = {
+  todo: 0,
+  in_progress: 1,
+  waiting: 2,
+  done: 3,
+  cancelled: 4,
 };
 
 export const dueBucketLabels: Record<DueBucket, string> = {
@@ -99,19 +113,63 @@ export function getDueBucket(task: Task, nowIso = DEMO_NOW): DueBucket {
   return "later";
 }
 
-export function sortTasks(tasks: Task[]): Task[] {
-  return [...tasks].sort((a, b) => {
-    const pDiff = priorityWeight[a.priority] - priorityWeight[b.priority];
-    if (pDiff !== 0) return pDiff;
-    if (a.dueAt && b.dueAt) {
-      const tDiff = Date.parse(a.dueAt) - Date.parse(b.dueAt);
-      if (tDiff !== 0) return tDiff;
-    } else if (a.dueAt && !b.dueAt) {
-      return -1;
-    } else if (!a.dueAt && b.dueAt) {
-      return 1;
+export function sortTasks(
+  tasks: Task[],
+  sort: TaskSort = defaultTaskSort,
+  user?: TeamMember,
+  patients: PatientSummary[] = [],
+): Task[] {
+  const dir = sort.dir === "desc" ? -1 : 1;
+
+  const compareDue = (a: Task, b: Task) => {
+    if (a.dueAt && b.dueAt) return Date.parse(a.dueAt) - Date.parse(b.dueAt);
+    if (a.dueAt && !b.dueAt) return -1;
+    if (!a.dueAt && b.dueAt) return 1;
+    return 0;
+  };
+
+  const patientLabel = (task: Task) => {
+    const patient = findPatient(patients, task.patientRefId);
+    if (!patient) return "";
+    if (user) {
+      const masked = maskPatientForRole(patient, user.role, task.kind);
+      return masked?.displayName ?? "";
     }
-    return a.id.localeCompare(b.id);
+    return patient.fullName;
+  };
+
+  return [...tasks].sort((a, b) => {
+    let diff = 0;
+    if (sort.field === "default") {
+      diff = priorityWeight[a.priority] - priorityWeight[b.priority];
+      if (diff === 0) diff = compareDue(a, b);
+      if (diff === 0) diff = a.id.localeCompare(b.id);
+      return diff * dir;
+    }
+    if (sort.field === "due") {
+      diff = compareDue(a, b);
+    } else if (sort.field === "priority") {
+      diff = priorityWeight[a.priority] - priorityWeight[b.priority];
+    } else if (sort.field === "title") {
+      diff = a.title.localeCompare(b.title, "ru-RU");
+    } else if (sort.field === "patient") {
+      diff = patientLabel(a).localeCompare(patientLabel(b), "ru-RU");
+    } else if (sort.field === "stage") {
+      diff = stageOrder.indexOf(a.stage) - stageOrder.indexOf(b.stage);
+    } else if (sort.field === "status") {
+      diff =
+        statusWeight[a.status] - statusWeight[b.status] ||
+        statusLabels[a.status].localeCompare(statusLabels[b.status], "ru-RU");
+    } else if (sort.field === "assignee") {
+      const nameA = getMemberById(a.assigneeId)?.name ?? "ЯЯЯ";
+      const nameB = getMemberById(b.assigneeId)?.name ?? "ЯЯЯ";
+      diff = nameA.localeCompare(nameB, "ru-RU");
+    } else if (sort.field === "createdAt") {
+      diff = Date.parse(a.createdAt) - Date.parse(b.createdAt);
+    }
+
+    if (diff !== 0) return diff * dir;
+    return compareDue(a, b) || a.id.localeCompare(b.id);
   });
 }
 
@@ -124,6 +182,7 @@ export function getRoleSlices(role: UserRole): SliceDefinition[] {
       { id: "waiting", label: "Ждут ответа" },
       { id: "all_managers", label: "Все менеджеры" },
       { id: "done", label: "Выполнено" },
+      { id: "archive", label: "Архив" },
     ];
   }
   if (role === "assistant") {
@@ -132,6 +191,7 @@ export function getRoleSlices(role: UserRole): SliceDefinition[] {
       { id: "overdue", label: "Просрочено" },
       { id: "review", label: "На проверке" },
       { id: "done", label: "Выполнено" },
+      { id: "archive", label: "Архив" },
     ];
   }
   if (role === "surgeon") {
@@ -141,6 +201,7 @@ export function getRoleSlices(role: UserRole): SliceDefinition[] {
       { id: "queue", label: "Общая очередь" },
       { id: "overdue", label: "Просрочено" },
       { id: "done", label: "Выполнено" },
+      { id: "archive", label: "Архив" },
     ];
   }
   return [
@@ -148,6 +209,7 @@ export function getRoleSlices(role: UserRole): SliceDefinition[] {
     { id: "shoots", label: "Съёмки" },
     { id: "media", label: "Материалы" },
     { id: "done", label: "Выполнено" },
+    { id: "archive", label: "Архив" },
   ];
 }
 
@@ -161,6 +223,17 @@ export function matchesSlice(
   user: TeamMember,
   nowIso = DEMO_NOW,
 ): boolean {
+  if (slice === "archive") {
+    if (!task.archived) return false;
+    if (user.role === "surgeon") return true;
+    if (user.role === "manager") {
+      return task.assigneeId === user.id || task.assigneeId === null;
+    }
+    return task.assigneeId === user.id;
+  }
+
+  if (task.archived) return false;
+
   if (slice === "done") {
     if (user.role === "manager") {
       return (
@@ -283,6 +356,7 @@ export function groupTasks(
   user: TeamMember,
   patients: PatientSummary[],
   nowIso = DEMO_NOW,
+  sort: TaskSort = defaultTaskSort,
 ): TaskGroup[] {
   if (grouping === "due") {
     const map = new Map<DueBucket, Task[]>();
@@ -301,7 +375,7 @@ export function groupTasks(
             : bucket === "today"
               ? "warning"
               : "neutral",
-        tasks: sortTasks(map.get(bucket)!),
+        tasks: sortTasks(map.get(bucket)!, sort, user, patients),
       }))
       .filter((group) => group.tasks.length > 0);
   }
@@ -317,7 +391,7 @@ export function groupTasks(
         id: stage,
         label: stageLabels[stage],
         tone: "neutral",
-        tasks: sortTasks(map.get(stage)!),
+        tasks: sortTasks(map.get(stage)!, sort, user, patients),
       }))
       .filter((group) => group.tasks.length > 0);
   }
@@ -347,7 +421,7 @@ export function groupTasks(
       id,
       label: value.label,
       tone: "neutral",
-      tasks: sortTasks(value.tasks),
+      tasks: sortTasks(value.tasks, sort, user, patients),
     }))
     .sort((a, b) => {
       if (a.id === "no-patient") return 1;

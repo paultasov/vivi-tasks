@@ -1,7 +1,9 @@
+import { useRef } from "react";
 import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  Download,
   EyeOff,
   GitBranch,
   Layers,
@@ -9,14 +11,55 @@ import {
   Tag,
   Users,
 } from "lucide-react";
+import { printHtmlAsPdf } from "../../entities/task";
 
 interface Props {
   onBack: () => void;
 }
 
 export function ConceptGuide({ onBack }: Props) {
+  const articleRef = useRef<HTMLElement>(null);
+
+  const handleExportPdf = () => {
+    const content = articleRef.current?.innerHTML ?? "";
+    const html = `<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <title>VIVI MED — Как устроен раздел «Задачи»</title>
+  <style>
+    @page { size: A4 portrait; margin: 14mm; }
+    * { box-sizing: border-box; }
+    body { font-family: Manrope, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #1f1817; font-size: 11px; line-height: 1.5; margin: 0; }
+    .guide-top-bar, .guide-bottom-bar { display: none !important; }
+    .guide-hero { border-bottom: 1.5px solid #1f1817; padding-bottom: 12px; margin-bottom: 16px; }
+    .guide-eyebrow { font-size: 9px; letter-spacing: 0.08em; color: #6e6763; display: block; margin-bottom: 4px; }
+    h1 { margin: 0 0 8px; font-size: 20px; }
+    h2 { margin: 16px 0 8px; font-size: 14px; border-bottom: 1px solid #e6dfd8; padding-bottom: 4px; }
+    h3 { margin: 0 0 6px; font-size: 12px; }
+    .guide-section-head { display: flex; align-items: center; gap: 6px; }
+    .guide-section-head svg, .guide-flow-arrow { display: none; }
+    .guide-two-col, .guide-rules-grid, .guide-badges-grid, .guide-stages { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+    .guide-card, .guide-rule, .guide-badge-card, .guide-flow-step, .guide-note { border: 1px solid #e6dfd8; border-radius: 8px; padding: 10px; page-break-inside: avoid; }
+    .guide-flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
+    .guide-flow-step strong { display: block; margin-bottom: 3px; }
+    .chip { display: inline-block; padding: 2px 7px; border-radius: 999px; border: 1px solid #d5cec8; font-size: 10px; font-weight: 600; margin-bottom: 4px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    th, td { border: 1px solid #e6dfd8; padding: 6px 8px; text-align: left; vertical-align: top; }
+    th { background: #f8f5f2; font-size: 10px; }
+    ul, ol { padding-left: 18px; margin: 6px 0; }
+    li { margin-bottom: 4px; }
+    p { margin: 4px 0; }
+  </style>
+</head>
+<body>${content}</body>
+</html>`;
+    printHtmlAsPdf(html);
+  };
+
   return (
     <article
+      ref={articleRef}
       className="concept-guide"
       data-comment-anchor="concept-guide"
       data-comment-label="Описание концепта раздела Задачи"
@@ -25,6 +68,14 @@ export function ConceptGuide({ onBack }: Props) {
         <button type="button" className="guide-back-btn" onClick={onBack}>
           <ArrowLeft size={16} aria-hidden="true" />
           Вернуться к задачам
+        </button>
+        <button
+          type="button"
+          className="guide-pdf-btn"
+          onClick={handleExportPdf}
+        >
+          <Download size={15} aria-hidden="true" />
+          Скачать PDF
         </button>
       </div>
 
@@ -232,6 +283,18 @@ export function ConceptGuide({ onBack }: Props) {
             <p>
               Условия публикации для SMM. Видны только по операциям, где пациент
               дал согласие на публикацию.
+            </p>
+          </div>
+          <div className="guide-badge-card">
+            <div className="guide-badge-pair">
+              <span className="chip chip-soft">Ур. 2 · На проверку</span>
+              <span className="chip chip-soft">Ур. 3 · Карт-бланш</span>
+            </div>
+            <p>
+              Уровни доверия ассистенту для протоколов: при <strong>Ур. 2</strong>{" "}
+              протокол сначала уходит на проверку хирургу; при{" "}
+              <strong>Ур. 3 (Карт-бланш)</strong> ассистент может утвердить
+              типовой протокол сам (кроме просрочки &gt;48 ч и осложнений).
             </p>
           </div>
         </div>
@@ -450,11 +513,50 @@ export function ConceptGuide({ onBack }: Props) {
               переданных материалах скрыта даже клиника).
             </li>
             <li>
-              <strong>Виды отображения (Список / Таблица / Канбан):</strong>{" "}
-              переключитесь в <em>Таблицу</em> и <em>Канбан</em>, поменяйте
-              колонки Канбана (По статусам / По срокам / По этапам),
-              перетащите карточку между статусами, сверните столбец в узкую
-              полоску и скройте лишние через кнопку <em>«Столбцы»</em>.
+              <strong>Виды отображения, сортировка и защита Канбана:</strong>{" "}
+              переключитесь в <em>Таблицу</em> (кликайте по заголовкам столбцов
+              для сортировки) и <em>Канбан</em>, попробуйте перетащить карточку
+              в «Выполнена» или «Ждёт ответа» — система откроет шторку и
+              попросит указать результат или причину. Проверьте горизонтальную
+              прокрутку, сворачивание столбцов и кнопку <em>«Столбцы»</em>.
+            </li>
+            <li>
+              <strong>Возврат выполненной задачи хирургом и смена ответственного:</strong>{" "}
+              у <em>Хирурга</em> в срезе <em>«Выполнено»</em> откройте любую
+              задачу и переведите статус обратно в «В работе» — система запросит
+              обязательное описание доработки, позволит сменить исполнителя и
+              отправит уведомление в колокольчик выбранному сотруднику.
+            </li>
+            <li>
+              <strong>Каталог имплантов и Surgeon’s Preference Card:</strong> у{" "}
+              <em>Хирурга</em> на «Выбрать импланты» воспользуйтесь поиском по
+              каталогу (Mentor, Motiva, Polytech) и запасной парой — после
+              утверждения менеджеру создастся задача на заказ. На{" "}
+              <em>Preference Card</em> проверьте оба исхода: утверждение и
+              кнопку <em>«Нужна доработка»</em> (уходит менеджеру).
+            </li>
+            <li>
+              <strong>Редактирование мед. сводки и приватной заметки:</strong> у{" "}
+              <em>Хирурга</em> откройте задачу пациента и нажмите{" "}
+              <em>«Изменить»</em> у медицинской сводки или приватной заметки —
+              правки логируются в хронологии (причём запись о приватной заметке
+              видна только хирургу).
+            </li>
+            <li>
+              <strong>«Операция под вопросом» и колокольчик уведомлений:</strong>{" "}
+              у <em>Хирурга</em> на задаче отклонений в анализах нажмите{" "}
+              <em>«Операция под вопросом»</em> — опишите медицинский риск,
+              переключитесь на <em>Менеджера (Мария)</em> и откройте кнопку{" "}
+              <em>«Уведомления»</em> в шапке (там же вкладка сроков автозадач
+              SLA).
+            </li>
+            <li>
+              <strong>Архив задач и экспорт в CSV / PDF:</strong> в срезе{" "}
+              <em>«Выполнено»</em> перенесите задачу в архив по одной или кнопкой{" "}
+              <em>«В архив все»</em>, затем откройте срез <em>«Архив»</em>{" "}
+              (сотрудник видит свои, хирург — всей команды). В шапке нажмите{" "}
+              <em>«Экспорт»</em> и выгрузите список в CSV или PDF (с соблюдением
+              маскирования роли).
             </li>
           </ol>
         </div>
