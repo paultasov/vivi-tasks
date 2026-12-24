@@ -1,11 +1,16 @@
 html {
-  scrollbar-gutter: stable;
+  overflow-y: scroll;
 }
 
-body[data-scroll-locked] {
+html:has(.overlay) {
+  overflow: hidden;
+}
+
+html body[data-scroll-locked] {
   margin-right: 0 !important;
   padding-right: 0 !important;
-  overflow-y: scroll !important;
+  --removed-body-scroll-bar-size: 0px !important;
+  overflow: visible !important;
 }
 
 .sidebar-tasks-icon-wrap {
@@ -21,17 +26,7 @@ body[data-scroll-locked] {
   pointer-events: none;
 }
 
-.sidebar-collapsed html {
-  scrollbar-gutter: stable;
-}
-
-body[data-scroll-locked] {
-  margin-right: 0 !important;
-  padding-right: 0 !important;
-  overflow-y: scroll !important;
-}
-
-.sidebar-tasks-icon-wrap {
+.sidebar-collapsed .sidebar-tasks-icon-wrap {
   top: 24px;
 }
 
@@ -113,6 +108,15 @@ body[data-scroll-locked] {
   background: transparent;
   color: var(--ink);
   gap: 6px;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.role-pill:hover {
+  background: var(--kit-26-1339-background-container-hover);
+  border-color: color-mix(in srgb, var(--ink) 28%, var(--line));
 }
 
 .role-pill-role {
@@ -124,7 +128,8 @@ body[data-scroll-locked] {
   font-weight: 600;
 }
 
-.role-pill.active {
+.role-pill.active,
+.role-pill.active:hover {
   background: var(--ink);
   border-color: var(--ink);
   color: #fff;
@@ -147,16 +152,32 @@ body[data-scroll-locked] {
   font-size: 12.5px;
   font-weight: 600;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--accent-soft) 55%, var(--card));
+  background: var(--card);
   border: 1.5px solid var(--accent);
   color: var(--ink);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 12%, transparent);
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
-.guide-trigger-btn:hover,
+.guide-trigger-btn:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  box-shadow: 0 3px 10px rgba(255, 92, 70, 0.22);
+}
+
 .guide-trigger-btn.active {
   background: var(--accent);
   border-color: var(--accent);
+  color: #fff;
+}
+
+.guide-trigger-btn.active:hover {
+  background: var(--kit-26-1339-accent-hover);
+  border-color: var(--kit-26-1339-accent-hover);
   color: #fff;
 }
 
@@ -166,7 +187,15 @@ body[data-scroll-locked] {
   font-size: 12.5px;
   border-radius: 999px;
   background: var(--soft);
-  border-color: transparent;
+  border: 1px solid transparent;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.demo-reset-btn:hover {
+  background: var(--kit-26-1339-background-container-hover);
+  border-color: var(--line);
 }
 
 .tasks-header {
@@ -254,9 +283,19 @@ button.info-trigger {
   font-size: 13.5px;
   font-weight: 500;
   gap: 8px;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
 }
 
-.slice-tab.active {
+.slice-tab:hover {
+  background: var(--kit-26-1339-background-container-hover);
+  border-color: color-mix(in srgb, var(--ink) 26%, var(--line));
+}
+
+.slice-tab.active,
+.slice-tab.active:hover {
   background: var(--ink);
   border-color: var(--ink);
   color: #fff;
@@ -794,9 +833,18 @@ label.columns-popover-item > span:first-of-type {
   color: var(--muted);
   font-size: 13px;
   font-weight: 500;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
 }
 
-.segmented-control button.active {
+.segmented-control button:hover {
+  background: var(--kit-26-1339-background-container-hover);
+  color: var(--ink);
+}
+
+.segmented-control button.active,
+.segmented-control button.active:hover {
   background: var(--card);
   color: var(--ink);
   font-weight: 600;
@@ -879,7 +927,7 @@ label.columns-popover-item > span:first-of-type {
 }
 
 .task-group-header-bar:hover {
-  background: var(--soft);
+  background: var(--kit-26-1339-background-container-hover);
 }
 
 .task-group-header-bar.tone-danger,
@@ -889,7 +937,7 @@ label.columns-popover-item > span:first-of-type {
 
 .task-group-header-bar.tone-danger:hover,
 .task-group-header-bar.tone-warning:hover {
-  background: var(--soft);
+  background: var(--kit-26-1339-background-container-hover);
 }
 
 .task-group-header {
@@ -1302,10 +1350,8 @@ label.columns-popover-item > span:first-of-type {
   display: flex;
   flex-direction: column;
   overflow-y: auto;
-  padding: 20px 22px 32px;
+  padding: 20px 22px 88px;
   gap: 18px;
-  will-change: transform, opacity;
-  animation: drawer-slide-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
   will-change: transform, opacity;
   animation: drawer-slide-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -1608,6 +1654,16 @@ label.columns-popover-item > span:first-of-type {
 .danger-ghost-btn {
   color: var(--danger);
   border-color: color-mix(in srgb, var(--danger) 35%, var(--line));
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.danger-ghost-btn:hover {
+  background: var(--kit-26-1339-danger-container-hover);
+  border-color: var(--danger);
+  color: var(--danger);
 }
 
 .danger-btn {
@@ -1621,7 +1677,9 @@ label.columns-popover-item > span:first-of-type {
 }
 
 .danger-btn:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--danger) 88%, black);
+  background: var(--kit-26-1339-danger-hover);
+  border-color: var(--kit-26-1339-danger-hover);
+  color: #fff;
 }
 
 .inline-subform {
@@ -1646,7 +1704,8 @@ label.columns-popover-item > span:first-of-type {
   border-radius: 999px;
 }
 
-.preset-row button.active-chip {
+.preset-row button.active-chip,
+.preset-row button.active-chip:hover {
   background: var(--ink);
   border-color: var(--ink);
   color: #fff;
@@ -1971,10 +2030,14 @@ label.checkbox-row input {
   font-size: 13.5px;
   font-weight: 600;
   gap: 7px;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
 }
 
 .header-secondary-btn:hover {
-  background: var(--soft);
+  background: var(--kit-26-1339-background-container-hover);
+  border-color: color-mix(in srgb, var(--ink) 26%, var(--line));
 }
 
 .bell-unread-badge {
@@ -2336,7 +2399,7 @@ label.checkbox-row input {
 
 .guide-pdf-btn {
   min-height: 36px;
-  padding: 7px 14px;
+  padding: 7px 15px;
   border-radius: 999px;
   border: 1px solid var(--ink);
   background: var(--ink);
@@ -2344,13 +2407,45 @@ label.checkbox-row input {
   font-size: 13px;
   font-weight: 600;
   gap: 7px;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .guide-pdf-btn:hover {
-  opacity: 0.9;
+  background: #332b29;
+  border-color: #332b29;
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(31, 24, 23, 0.18);
 }
 
 @media (max-width: 900px) {
+  .segmented-control {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+    scrollbar-width: none;
+  }
+
+  .segmented-control button {
+    flex: 0 0 auto;
+    padding: 5px 11px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .role-switcher {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+
+  .role-pill {
+    flex: 0 0 auto;
+  }
+
   .task-row {
     flex-direction: column;
     align-items: stretch;

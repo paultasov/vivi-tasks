@@ -147,13 +147,13 @@ export function TaskFiltersBar({
   ];
 
   const sortOptions: SelectOption[] = [
-    { value: "default:asc", label: "Сортировка: приоритет и срок" },
-    { value: "due:asc", label: "Срок: сначала ближайшие" },
-    { value: "due:desc", label: "Срок: сначала поздние" },
-    { value: "priority:asc", label: "Приоритет: сначала критические" },
+    { value: "default:asc", label: "Приоритет и срок" },
+    { value: "due:asc", label: "Срок: ближайшие" },
+    { value: "due:desc", label: "Срок: поздние" },
+    { value: "priority:asc", label: "Сначала критические" },
     { value: "title:asc", label: "Название: А → Я" },
     { value: "patient:asc", label: isSmm ? "Операция: А → Я" : "Пациент: А → Я" },
-    { value: "stage:asc", label: "Этап: по порядку пути" },
+    { value: "stage:asc", label: "Этап: по порядку" },
     { value: "createdAt:desc", label: "Сначала новые" },
   ];
   const sortKey = `${sort.field}:${sort.dir}`;

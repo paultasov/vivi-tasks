@@ -660,6 +660,9 @@ export function TaskDrawer({
                   {editingField === "medicalSummary" ? (
                     <div className="note-inline-editor">
                       <textarea
+                        id="patient-medical-summary"
+                        name="patient-medical-summary"
+                        aria-label="Медицинская сводка"
                         autoFocus
                         value={editingValue}
                         placeholder="Введите медицинскую сводку..."
@@ -731,6 +734,9 @@ export function TaskDrawer({
                   {editingField === "surgeonPrivateNote" ? (
                     <div className="note-inline-editor">
                       <textarea
+                        id="patient-surgeon-private-note"
+                        name="patient-surgeon-private-note"
+                        aria-label="Приватная заметка хирурга"
                         autoFocus
                         value={editingValue}
                         placeholder="Видна только вам..."

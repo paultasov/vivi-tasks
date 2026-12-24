@@ -183,7 +183,12 @@ export function Comments() {
       );
     };
     window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
+    const observer = new ResizeObserver(onResize);
+    observer.observe(document.documentElement);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      observer.disconnect();
+    };
   }, [toolbarPos, clampToolbarPos]);
 
   const startToolbarDrag = (event: React.PointerEvent<HTMLButtonElement>) => {

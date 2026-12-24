@@ -24,7 +24,7 @@ import {
   handleStructuredAction,
   rescheduleTask,
 } from "../../entities/task";
-import { InfoTooltip } from "../../shared/ui";
+import { InfoTooltip, Select, type SelectOption } from "../../shared/ui";
 
 interface TargetProps {
   task: Task;
@@ -988,6 +988,8 @@ export function TaskTargetActionPanel({
         <div className="implant-search-box">
           <Search size={14} aria-hidden="true" />
           <input
+            id="implant-catalog-search"
+            name="implant-catalog-search"
             type="search"
             aria-label="Поиск по каталогу имплантов"
             placeholder="Поиск: Mentor, Motiva, Polytech, 325cc, High Profile..."
@@ -1021,21 +1023,23 @@ export function TaskTargetActionPanel({
             ))
           )}
         </div>
-        <label className="field-label">
-          Запасная пара (опционально)
-          <select
-            className="native-select"
+        <div className="assignee-control">
+          <span className="field-label-text">Запасная пара (опционально)</span>
+          <Select
+            label="Запасная пара имплантов"
             value={spareImplantId}
-            onChange={(event) => setSpareImplantId(event.target.value)}
-          >
-            <option value="">Без запасной пары</option>
-            {implantCatalog.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.label}
-              </option>
-            ))}
-          </select>
-        </label>
+            onValueChange={setSpareImplantId}
+            options={
+              [
+                { value: "", label: "Без запасной пары" },
+                ...implantCatalog.map((item) => ({
+                  value: item.id,
+                  label: item.label,
+                })),
+              ] as SelectOption[]
+            }
+          />
+        </div>
         <label className="field-label">
           Примечание (сторона / особенности, опционально)
           <input

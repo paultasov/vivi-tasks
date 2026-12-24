@@ -23,9 +23,10 @@ test.describe("VIVI MED Tasks prototype", () => {
 
     await page.locator('[data-task-id="t-mgr-01"] .task-title-btn').click();
     await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
 
     await page.getByRole("button", { name: /Ассистент.*Анна Кузнецова/i }).click();
-    await expect(page.getByRole("dialog")).toBeHidden();
     await expect(page.locator(".tasks-board")).not.toContainText("₽");
     await expect(page.locator(".tasks-board")).not.toContainText("AED");
 
@@ -33,15 +34,17 @@ test.describe("VIVI MED Tasks prototype", () => {
     await expect(page.getByRole("dialog")).toBeVisible();
     await expect(page.getByRole("dialog")).not.toContainText("Стоимость");
     await expect(page.getByRole("dialog")).not.toContainText("Приватная заметка");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
 
     await page.getByRole("button", { name: /SMM.*Елена/i }).click();
-    await expect(page.getByRole("dialog")).toBeHidden();
     await expect(page.locator(".tasks-board")).not.toContainText("Елена Смирнова");
     await expect(page.locator(".tasks-board")).not.toContainText("PT-001245");
     await expect(page.getByRole("button", { name: "По операциям" })).toBeVisible();
 
     await page.getByRole("button", { name: /Хирург.*Николай Григоряк/i }).click();
     await expect(page.getByRole("tab", { name: /Требуют решения/i })).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Архив/i })).toBeVisible();
   });
 
   test("switches grouping, applies search and resets filters", async ({

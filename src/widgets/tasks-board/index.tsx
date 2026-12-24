@@ -441,7 +441,15 @@ export function TasksBoard({
             <table className="tasks-table">
               <thead>
                 <tr>
-                  <th>
+                  <th
+                    aria-sort={
+                      sort.field === "title"
+                        ? sort.dir === "asc"
+                          ? "ascending"
+                          : "descending"
+                        : "none"
+                    }
+                  >
                     <button
                       type="button"
                       className={`table-sort-btn${sort.field === "title" ? " is-active" : ""}`}
@@ -451,7 +459,15 @@ export function TasksBoard({
                       {renderSortIcon("title")}
                     </button>
                   </th>
-                  <th>
+                  <th
+                    aria-sort={
+                      sort.field === "patient"
+                        ? sort.dir === "asc"
+                          ? "ascending"
+                          : "descending"
+                        : "none"
+                    }
+                  >
                     <button
                       type="button"
                       className={`table-sort-btn${sort.field === "patient" ? " is-active" : ""}`}
@@ -461,7 +477,15 @@ export function TasksBoard({
                       {renderSortIcon("patient")}
                     </button>
                   </th>
-                  <th>
+                  <th
+                    aria-sort={
+                      sort.field === "stage"
+                        ? sort.dir === "asc"
+                          ? "ascending"
+                          : "descending"
+                        : "none"
+                    }
+                  >
                     <button
                       type="button"
                       className={`table-sort-btn${sort.field === "stage" ? " is-active" : ""}`}
@@ -471,7 +495,15 @@ export function TasksBoard({
                       {renderSortIcon("stage")}
                     </button>
                   </th>
-                  <th>
+                  <th
+                    aria-sort={
+                      sort.field === "status"
+                        ? sort.dir === "asc"
+                          ? "ascending"
+                          : "descending"
+                        : "none"
+                    }
+                  >
                     <button
                       type="button"
                       className={`table-sort-btn${sort.field === "status" ? " is-active" : ""}`}
@@ -481,7 +513,15 @@ export function TasksBoard({
                       {renderSortIcon("status")}
                     </button>
                   </th>
-                  <th>
+                  <th
+                    aria-sort={
+                      sort.field === "due"
+                        ? sort.dir === "asc"
+                          ? "ascending"
+                          : "descending"
+                        : "none"
+                    }
+                  >
                     <button
                       type="button"
                       className={`table-sort-btn${sort.field === "due" ? " is-active" : ""}`}
@@ -491,7 +531,15 @@ export function TasksBoard({
                       {renderSortIcon("due")}
                     </button>
                   </th>
-                  <th>
+                  <th
+                    aria-sort={
+                      sort.field === "assignee"
+                        ? sort.dir === "asc"
+                          ? "ascending"
+                          : "descending"
+                        : "none"
+                    }
+                  >
                     <button
                       type="button"
                       className={`table-sort-btn${sort.field === "assignee" ? " is-active" : ""}`}

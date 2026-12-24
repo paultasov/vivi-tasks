@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { Search, X } from "lucide-react";
 export function SearchInput({
   value,
@@ -8,10 +9,13 @@ export function SearchInput({
   onChange: (value: string) => void;
   label?: string;
 }) {
+  const inputId = useId();
   return (
     <div className="search-input">
       <Search size={17} aria-hidden="true" />
       <input
+        id={inputId}
+        name={inputId}
         type="search"
         aria-label={label}
         placeholder={label}
