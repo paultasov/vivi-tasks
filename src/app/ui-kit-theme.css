@@ -1,0 +1,652 @@
+/* UI kit: Colors / Light; Manrope typography; pill buttons and outlined inputs.
+   Layout and analytics-only blocks are adapted to the available viewport. */
+@font-face {
+  font-family: "Manrope";
+  src: url("../shared/assets/fonts/Manrope-Variable.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+}
+body {
+  font-family: var(--font-family);
+  font-size: var(--font-body);
+  background: var(--bg);
+  color: var(--ink);
+}
+button {
+  border-radius: var(--radius-button);
+  gap: 8px;
+  font-size: 14px;
+  line-height: 20px;
+}
+button:not(:disabled):not(.primary):not(.select-trigger):hover {
+  border-color: var(--line);
+}
+/* Secondary button variants 54:349, 54:359, 54:361, 54:363. */
+button.secondary {
+  min-height: 48px;
+  padding: 11px 23px;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 400;
+  background: transparent;
+  border: 1px solid var(--line);
+}
+button.secondary:not(:disabled):not(.primary):not(.select-trigger):hover {
+  border-color: var(--ink);
+  background: transparent;
+}
+button.secondary:not(:disabled):not(.primary):not(.select-trigger):active {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--kit-26-1339-neutral-content);
+}
+button.secondary[aria-pressed="true"] {
+  border-color: var(--ink);
+}
+button.secondary:disabled {
+  border-color: rgb(18 14 11 / 20%);
+}
+.primary {
+  min-height: 48px;
+  padding: 12px 24px;
+  gap: 12px;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 400;
+  border-radius: var(--radius-button);
+  background: var(--accent);
+  color: var(--accent-content);
+  border: 0;
+}
+.primary:hover {
+  background: var(--accent-hover);
+  border: 0;
+}
+.primary:active {
+  background: var(--ink);
+  border: 0;
+}
+input:not([type="checkbox"]):not([type="range"]),
+select,
+textarea {
+  background: transparent;
+  border-color: var(--line);
+  border-radius: var(--radius-control);
+  padding: 10px 16px;
+  line-height: 20px;
+  font-size: 14px;
+}
+input:not([type="checkbox"]):not([type="range"]):hover,
+select:hover,
+textarea:hover {
+  border-color: var(--ink);
+}
+input:not([type="checkbox"]):not([type="range"]):focus,
+select:focus,
+textarea:focus {
+  border-color: var(--ink);
+  outline: none;
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+textarea {
+  border-radius: 16px;
+}
+label {
+  font-size: 12px;
+  line-height: 16px;
+  gap: 8px;
+}
+h1 {
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: 600;
+  letter-spacing: -0.8px;
+}
+h2,
+.content-intro h2 {
+  font-size: 18px;
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+}
+h3 {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.small,
+.section-heading p {
+  font-size: var(--font-caption);
+  line-height: 16px;
+}
+.muted {
+  color: var(--muted);
+}
+.positive {
+  color: var(--success);
+}
+.error {
+  color: var(--danger);
+}
+.page-header {
+  margin-top: 32px;
+  margin-bottom: 24px;
+}
+.title-icon {
+  background: var(--soft);
+  color: var(--ink);
+  border: 0;
+  border-radius: 16px;
+  width: 48px;
+  height: 48px;
+}
+.tab-nav {
+  gap: 24px;
+  border-color: var(--line-soft);
+  margin-bottom: 24px;
+}
+.tab-nav button {
+  font-size: 16px;
+  line-height: 24px;
+  padding: 12px 0;
+  color: var(--muted);
+  gap: 8px;
+}
+.tab-nav button:hover {
+  color: var(--ink);
+  border: 0;
+}
+.tab-nav button.active {
+  color: var(--ink);
+  box-shadow: inset 0 -2px var(--accent);
+  font-weight: 600;
+}
+.filters,
+.card {
+  border-color: var(--line-soft);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: none;
+  padding: 24px;
+}
+.filter-heading {
+  font-size: 12px;
+  margin-bottom: 20px;
+}
+.filter-heading > svg {
+  color: var(--ink);
+}
+.filter-grid label input,
+.filter-grid label select {
+  height: 40px;
+  font-size: 13px;
+}
+.filter-grid {
+  grid-template-columns: 1.5fr 1.1fr 1.1fr 1.05fr 0.85fr 0.9fr 1.3fr 1.3fr;
+  gap: 12px;
+}
+.text-button {
+  font-size: 12px;
+  color: var(--muted);
+}
+.text-button:hover {
+  color: var(--ink);
+}
+.quick {
+  font-size: 12px;
+  gap: 8px;
+  margin-top: 16px;
+}
+.quick button {
+  font-size: 12px;
+  line-height: 16px;
+  padding: 5px 12px;
+  border-color: var(--line-soft);
+  background: transparent;
+}
+.quick button:hover {
+  background: var(--soft);
+  color: var(--ink);
+}
+.report-date {
+  color: var(--muted);
+}
+.content-intro {
+  margin-bottom: 16px;
+}
+.content-intro > .small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.metric {
+  padding: 20px;
+  border-color: var(--line-soft);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+.metric-label > .small {
+  font-size: 12px;
+  line-height: 18px;
+}
+.metric-main strong {
+  font-family: var(--font-family);
+  font-size: 32px;
+  font-weight: 500;
+  line-height: 40px;
+  letter-spacing: -1px;
+}
+.metric-main > span {
+  font-size: 12px;
+  line-height: 18px;
+}
+button.metric-main {
+  border: 0;
+  border-radius: 8px;
+  line-height: inherit;
+}
+.metric-main > svg {
+  color: var(--ink);
+}
+.metric-clickable:has(.metric-main:hover) {
+  border-color: var(--ink);
+  background: color-mix(in srgb, var(--accent) 3%, var(--card));
+}
+.funnel-row {
+  font-size: 13px;
+  border-color: var(--line-soft);
+}
+.funnel-row > span.muted,
+.funnel-row i {
+  font-size: 12px;
+}
+.funnel-track {
+  background: var(--soft);
+  border-radius: 8px;
+}
+.funnel-track > div {
+  border-radius: 8px;
+}
+.funnel-row > svg {
+  color: var(--ink);
+}
+.conversion {
+  background: var(--soft);
+  color: var(--ink);
+  border-radius: var(--radius);
+  font-size: 14px;
+  padding: 16px 20px;
+}
+.conversion > strong {
+  color: var(--ink);
+  font-size: 26px;
+  font-weight: 600;
+}
+.conversion > svg {
+  color: var(--ink);
+}
+.segmented {
+  background: var(--soft);
+  border-radius: var(--radius-button);
+  padding: 4px;
+  gap: 4px;
+}
+.segmented button {
+  border-radius: var(--radius-button);
+  font-size: 12px;
+  line-height: 16px;
+  padding: 6px 12px;
+  color: var(--muted);
+}
+.segmented button.active {
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 1px 3px #1f18170d;
+}
+.segmented button:hover {
+  background: var(--soft);
+  color: var(--ink);
+}
+.legend {
+  font-size: 12px;
+  line-height: 18px;
+}
+.bar-row {
+  font-size: 12px;
+  gap: 12px;
+}
+.bar-track {
+  background: var(--soft);
+}
+.bar-track > i {
+  background: var(--chart-tertiary);
+}
+.quality-metrics .metric {
+  background: var(--bg);
+}
+.quality-metrics .metric-main strong {
+  font-size: 28px;
+  line-height: 36px;
+}
+.quality-summary .primary {
+  font-size: 14px;
+  line-height: 20px;
+}
+.donut > div {
+  background: var(--card);
+}
+.donut span {
+  font-size: 10px;
+}
+.donut strong {
+  font-weight: 600;
+}
+table {
+  font-size: 12px;
+  line-height: 18px;
+}
+th {
+  font-size: 12px;
+  line-height: 18px;
+  background: var(--bg);
+  color: var(--muted);
+}
+td,
+th {
+  border-color: var(--line-soft);
+  padding: 14px 12px;
+}
+td > button {
+  font-size: 12px;
+  border-color: var(--line-soft);
+}
+.cell-caption {
+  font-size: 11px;
+}
+.badge {
+  font-size: 11px;
+  border-radius: var(--radius-button);
+  padding: 4px 10px;
+}
+.amber,
+.notice {
+  background: var(--kit-26-1339-warning-container-default);
+  color: var(--ink);
+  border-color: var(--kit-26-1339-warning-container-hover);
+}
+.notice {
+  font-size: 13px;
+  line-height: 20px;
+  border-radius: 16px;
+}
+.info-trigger {
+  color: var(--muted);
+}
+button.info-trigger:hover {
+  background: var(--soft);
+  color: var(--ink);
+}
+.tooltip-content {
+  font-family: var(--font-family);
+  background: var(--ink);
+  border-color: var(--ink);
+  font-size: 12px;
+  line-height: 18px;
+}
+.drawer {
+  background: var(--bg);
+}
+.drawer .card {
+  border-color: var(--line-soft);
+}
+.adjustment label {
+  font-size: 12px;
+}
+.adjustment input {
+  height: 48px;
+}
+.header-meta > label {
+  font-size: 12px;
+}
+.header-meta label select {
+  height: 40px;
+  font-size: 13px;
+}
+.chart-controls .check-label {
+  font-size: 12px;
+}
+.check-label input {
+  accent-color: var(--ink);
+}
+.table-pagination,
+.table-pagination button {
+  font-size: 12px;
+}
+.lock-icon {
+  background: var(--soft);
+  color: var(--ink);
+}
+.lock {
+  padding: 32px;
+}
+.lock input {
+  font-family: var(--font-family);
+}
+.avatar {
+  background: var(--soft);
+  color: var(--ink);
+}
+
+@media (max-width: 1250px) {
+  .filter-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .metric-main strong {
+    font-size: 28px;
+    line-height: 36px;
+  }
+  .funnel-row {
+    grid-template-columns: 205px 1fr 40px 65px 16px;
+  }
+}
+@media (max-width: 1000px) {
+  .funnel-row {
+    grid-template-columns: 180px 1fr 35px 50px 16px;
+    gap: 8px;
+  }
+  .chart-controls {
+    gap: 8px;
+  }
+}
+@media (max-width: 760px) {
+  .page-header {
+    margin-top: 24px;
+    margin-bottom: 20px;
+    gap: 12px;
+  }
+  .page-title {
+    gap: 10px;
+  }
+  h1 {
+    font-size: 26px;
+    line-height: 34px;
+  }
+  h2,
+  .content-intro h2,
+  .section-heading h2 {
+    font-size: 16px;
+    line-height: 24px;
+  }
+  .title-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+  }
+  .header-meta {
+    max-width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .header-meta > label {
+    font-size: 11px;
+  }
+  .header-meta label select {
+    font-size: 12px;
+    height: 36px;
+  }
+  .tab-nav {
+    gap: 20px;
+    margin-bottom: 20px;
+  }
+  .tab-nav button {
+    font-size: 14px;
+    line-height: 20px;
+    padding: 12px 0;
+  }
+  .filters,
+  .card {
+    padding: 16px;
+  }
+  .filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 8px;
+  }
+  .filter-grid label:nth-last-child(-n + 2) {
+    grid-column: span 2;
+  }
+  .filter-grid label input,
+  .filter-grid label select {
+    font-size: 12px;
+    padding: 8px 10px;
+    height: 40px;
+  }
+  .filter-grid label {
+    font-size: 11px;
+  }
+  .filter-heading {
+    font-size: 11px;
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+  .text-button {
+    font-size: 11px;
+  }
+  .quick {
+    font-size: 11px;
+    gap: 5px;
+  }
+  .quick button {
+    font-size: 11px;
+    padding: 4px 8px;
+  }
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .metric {
+    padding: 12px;
+  }
+  .metric-label > .small {
+    font-size: 11px;
+    line-height: 16px;
+    padding-right: 0;
+  }
+  .metric-main strong {
+    font-size: 26px;
+    line-height: 34px;
+  }
+  .metric-main > span {
+    font-size: 10px;
+    line-height: 16px;
+  }
+  .metrics:has(.metric:nth-child(6)) .metric-main strong {
+    font-size: 20px;
+    line-height: 28px;
+  }
+  .funnel-row {
+    grid-template-columns: 1fr 32px 40px;
+    font-size: 11px;
+    gap: 6px;
+  }
+  .funnel-row > span.muted,
+  .funnel-row i {
+    font-size: 10px;
+  }
+  .funnel-track {
+    height: 14px;
+  }
+  .conversion {
+    padding: 12px;
+    font-size: 11px;
+    gap: 8px;
+  }
+  .conversion > strong {
+    font-size: 22px;
+  }
+  .bar-row {
+    font-size: 11px;
+    grid-template-columns: 110px minmax(16px, 1fr) auto;
+    gap: 8px;
+  }
+  .legend {
+    font-size: 10px;
+    gap: 10px;
+  }
+  .segmented button {
+    font-size: 11px;
+    padding: 6px 10px;
+  }
+  .quality-metrics .metric-main strong {
+    font-size: 26px;
+  }
+  .quality-summary .primary {
+    font-size: 12px;
+    line-height: 18px;
+    padding: 12px 14px;
+  }
+  .content-intro > .small {
+    font-size: 11px;
+  }
+  .small {
+    font-size: 11px;
+    line-height: 16px;
+  }
+  .table-pagination,
+  .table-pagination button {
+    font-size: 11px;
+  }
+  .finance-toolbar {
+    gap: 12px;
+  }
+  .finance-toolbar .inline-label {
+    font-size: 12px;
+  }
+  .chart-controls .check-label {
+    font-size: 11px;
+  }
+  .drawer {
+    padding: 20px;
+  }
+}
+
+input:not([type="checkbox"]):not([type="range"]),
+select,
+textarea {
+  transition:
+    border-color 150ms,
+    box-shadow 150ms;
+}
+input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+.conversion-basis {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--muted);
+}
+.conversion > strong { flex-shrink: 0; white-space: nowrap; }
+.conversion .info-trigger svg { display: block; }

@@ -1,0 +1,355 @@
+/* Layout fixes and common report controls, adapted from the UI kit. */
+.filter-grid > label {
+  min-width: 0;
+}
+.filter-grid button.select-trigger {
+  max-width: 100%;
+}
+.select-trigger > span:first-child {
+  flex: 1;
+  display: block;
+  max-width: 100%;
+}
+@media (min-width: 1201px) {
+  .filter-grid {
+    grid-template-columns:
+      minmax(0, 1.5fr) minmax(0, 1.1fr) minmax(0, 1.1fr)
+      minmax(0, 1.05fr) minmax(0, 0.85fr) minmax(0, 0.9fr) minmax(0, 1.3fr)
+      minmax(0, 1.3fr);
+  }
+}
+@media (min-width: 761px) and (max-width: 1200px) {
+  .filter-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+button.text-button,
+button.text-button:hover,
+button.text-button:active {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  padding: 6px 8px;
+  border-radius: 8px;
+}
+button.text-button:hover {
+  color: var(--ink);
+  background: var(--soft);
+}
+button.text-button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.report-caption {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 18px;
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
+}
+.section-heading {
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+.section-heading > div:first-child {
+  min-width: 0;
+  flex: 1 1 210px;
+}
+.content-intro {
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px;
+}
+.metric-main > span {
+  overflow-wrap: anywhere;
+  line-height: 18px;
+}
+.metric-label {
+  min-height: 34px;
+}
+.value-with-info,
+.table-heading-label,
+.field-label {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.table-heading-label {
+  white-space: normal;
+}
+.table-heading-label .info-trigger,
+.value-with-info .info-trigger {
+  flex-shrink: 0;
+}
+button.metric-main,
+button.metric-main:hover {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.metric-clickable:has(.metric-main:hover) {
+  border-color: var(--line);
+  background: var(--soft);
+}
+button.metric-main:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 5px;
+}
+.badge,
+.badge.amber {
+  display: inline-flex;
+  padding: 5px 9px;
+  margin: 2px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--soft);
+  color: var(--ink);
+  line-height: 16px;
+  white-space: normal;
+}
+.case-reason {
+  padding: 20px;
+  margin: 20px 0;
+  border: 1px solid var(--line-soft);
+  border-left: 3px solid var(--warning);
+  border-radius: 16px;
+  background: var(--card);
+}
+.case-reason > span {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.case-reason > p {
+  font-size: 16px;
+  line-height: 24px;
+  margin: 8px 0 0;
+}
+.tooltip-content {
+  width: min(360px, calc(100vw - 24px));
+  max-height: min(65vh, 500px);
+  overflow: auto;
+  white-space: pre-line;
+  pointer-events: auto;
+  border: 0;
+  border-radius: 16px;
+  padding: 16px;
+  line-height: 20px;
+  animation: report-tooltip-appear 130ms ease-out;
+}
+@keyframes report-tooltip-appear {
+  from {
+    opacity: 0;
+    translate: 0 3px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+.search-input {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: min(380px, 100%);
+}
+.search-input > svg {
+  position: absolute;
+  left: 14px;
+  color: var(--muted);
+  pointer-events: none;
+}
+/* Input 62:1898 uses a 48px field. */
+.search-input input[type="search"] {
+  width: 100%;
+  height: 48px;
+  padding: 10px 40px;
+  font-size: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+}
+.search-input input::-webkit-search-cancel-button {
+  display: none;
+}
+.search-input > button {
+  position: absolute;
+  right: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+.table-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 4px 0 20px;
+}
+.table-pagination {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.table-pagination > div {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.page-jump {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.page-jump > label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  color: var(--muted);
+  gap: 8px;
+  font-size: 12px;
+}
+.page-jump input {
+  width: 54px;
+  height: 34px;
+  padding: 6px 8px;
+  font-size: 12px;
+}
+.page-jump input::-webkit-inner-spin-button {
+  appearance: none;
+}
+button.finance-access-link {
+  border: 0;
+  border-radius: 6px;
+  color: var(--ink);
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: normal;
+  padding: 4px 0;
+  font-size: 12px;
+}
+button.finance-access-link:hover {
+  background: var(--soft);
+}
+.adjustment-hint {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 18px;
+  margin: 4px 0;
+}
+.adjustment .field-label {
+  align-items: center;
+  flex-wrap: wrap;
+}
+.chart-controls {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 100%;
+}
+.chart-controls .check-label {
+  white-space: normal;
+  line-height: 18px;
+}
+.check-label input[type="checkbox"] {
+  accent-color: var(--ink);
+}
+[hidden] {
+  display: none !important;
+}
+@media (max-width: 760px) {
+  .report-caption {
+    font-size: 11px;
+    line-height: 17px;
+  }
+  .section-heading > div:first-child {
+    flex-basis: 100%;
+  }
+  .section-heading > .segmented,
+  .section-heading > .chart-controls {
+    margin-left: 0;
+  }
+  .section-heading > .segmented {
+    flex-wrap: wrap;
+    border-radius: 16px;
+  }
+  .table-pagination > div {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .page-jump {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .page-jump label {
+    font-size: 11px;
+  }
+  .quality-summary .primary {
+    white-space: normal;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tooltip-content,
+  .chart-tooltip {
+    animation: none;
+  }
+}
+.adjustment-field {
+  display: grid;
+  gap: 8px;
+}
+.adjustment-field > input {
+  width: 100%;
+}
+.adjustment-field .field-label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.lock .finance-timeout-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+}
+.adjustment .required-field {
+  gap: 10px;
+}
+.required-field-label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  color: var(--ink);
+  font-weight: 500;
+  line-height: 20px;
+}
+.required-star {
+  color: var(--danger);
+  font-size: 17px;
+}
+.required-field-badge {
+  margin-left: 4px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--kit-26-1339-danger-container-default);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+}
+.adjustment .required-field textarea {
+  min-height: 112px;
+}

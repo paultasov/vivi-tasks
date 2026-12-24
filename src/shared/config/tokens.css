@@ -1,0 +1,46 @@
+@import "./ui-kit.generated.css";
+
+/* Runtime theme from Colors 26:1339 / Light and Typography 40:3137 / desktop.
+   Primary button 52:203; sidebar Mini/Full 80/120px with 32px menu icons. */
+:root {
+  --bg: var(--kit-26-1339-background-main);
+  --card: var(--kit-26-1339-background-overlay);
+  --line: var(--kit-26-1339-stroke-default);
+  --line-soft: var(--kit-26-1339-stroke-soft);
+  --ink: var(--kit-26-1339-neutral-default);
+  --muted: var(--kit-26-1339-foreground-soft);
+  --accent: var(--kit-26-1339-accent-default);
+  --accent-hover: var(--kit-26-1339-accent-hover);
+  --accent-content: var(--kit-26-1339-accent-content);
+  --accent-soft: var(--kit-26-1339-accent-container);
+  --soft: var(--kit-26-1339-background-container-default);
+  --sidebar-surface: var(--kit-26-1339-background-outside);
+  --info: var(--kit-26-1339-info-default);
+  --success: var(--kit-26-1339-success-hover);
+  --warning: var(--kit-26-1339-warning-default);
+  --danger: var(--kit-26-1339-danger-default);
+  --font-family: var(--kit-40-3137-font-body), Arial, sans-serif;
+  --font-body: calc(var(--kit-40-3137-font-size-small-regular) * 1px);
+  --font-caption: calc(var(--kit-40-3137-font-size-caption-regular) * 1px);
+  --radius: 16px;
+  --radius-control: calc(var(--kit-40-3186-input-padding-border-radius) * 1px);
+  --radius-button: 999px;
+  /* Analytics palette: softened kit hues with distinct categorical colours. */
+  --chart-1: color-mix(in srgb, var(--info) 65%, #80aaa4);
+  --chart-2: #88b8a5;
+  --chart-3: #b6a1cf;
+  --chart-4: color-mix(in srgb, var(--warning) 65%, #c3ad94);
+  --chart-5: #ce9ca9;
+  --chart-6: #88bfc5;
+  --chart-7: #a7b786;
+  --chart-8: #a3a8cf;
+  --chart-9: #cca981;
+  --chart-10: #9bafbb;
+  --chart-primary: var(--chart-1);
+  --chart-secondary: var(--chart-2);
+  --chart-tertiary: var(--chart-3);
+  --funnel-1: var(--chart-1);
+  --funnel-2: var(--chart-6);
+  --funnel-3: var(--chart-2);
+  --funnel-4: var(--chart-3);
+}
