@@ -1,0 +1,180 @@
+/* Source: Dropdown 342:45391 — radius 32, white surface, 12px padding,
+   shadow (0,24,80) rgba(41,37,34,.4). Item spacing adapts to one-line labels. */
+button.select-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  padding: 8px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-family);
+  font-size: 14px;
+  line-height: 20px;
+  text-align: left;
+  font-weight: 400;
+  box-shadow: none;
+  outline: none;
+  transition:
+    border-color 150ms,
+    box-shadow 150ms;
+}
+.select-trigger > span:first-child {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.select-trigger .select-chevron {
+  flex-shrink: 0;
+  color: var(--muted);
+  transition: transform 150ms;
+}
+button.select-trigger:hover {
+  background: transparent;
+  border-color: var(--ink);
+}
+button.select-trigger:focus-visible,
+button.select-trigger[data-state="open"] {
+  border-color: var(--ink);
+  outline: none;
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+.select-trigger[data-state="open"] .select-chevron {
+  transform: rotate(180deg);
+}
+button.select-trigger[data-disabled] {
+  opacity: 0.45;
+  cursor: default;
+}
+.select-content {
+  z-index: 60;
+  width: 320px;
+  min-width: var(--radix-select-trigger-width);
+  max-width: calc(100vw - 24px);
+  max-height: min(364px, var(--radix-select-content-available-height));
+  padding: 12px;
+  border: 0;
+  border-radius: 32px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 24px 80px var(--kit-26-1339-effects-shadow-overlay);
+  overflow: hidden;
+  font: 14px/20px var(--font-family);
+  outline: none;
+  transform-origin: var(--radix-select-content-transform-origin);
+  animation: select-appear 120ms ease-out;
+}
+.select-viewport {
+  max-height: min(
+    300px,
+    calc(var(--radix-select-content-available-height) - 64px)
+  );
+  min-width: 0;
+  scroll-padding: 8px;
+}
+.select-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 64px;
+  padding: 12px 36px 12px 12px;
+  border: 0;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 20px;
+  cursor: pointer;
+  outline: none;
+  user-select: none;
+  overflow-wrap: anywhere;
+}
+.select-option[data-highlighted] {
+  background: var(--soft);
+  color: var(--ink);
+}
+.select-option[data-state="checked"] {
+  font-weight: 500;
+}
+.select-option[data-disabled] {
+  opacity: 0.4;
+  pointer-events: none;
+}
+.select-indicator {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink);
+}
+.select-group-label {
+  padding: 16px 12px 6px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 500;
+}
+.select-scroll {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+  color: var(--muted);
+  background: var(--card);
+}
+.filter-grid button.select-trigger {
+  font-size: 13px;
+}
+.header-meta button.select-trigger {
+  width: 128px;
+  font-size: 13px;
+}
+.inline-label button.select-trigger {
+  width: 180px;
+  max-width: 100%;
+}
+.finance-toolbar .inline-label button.select-trigger {
+  width: 96px;
+}
+@keyframes select-appear {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (max-width: 760px) {
+  .filter-grid button.select-trigger {
+    font-size: 12px;
+    padding: 8px 10px;
+  }
+  .header-meta button.select-trigger {
+    height: 36px;
+    font-size: 12px;
+    width: 128px;
+  }
+  .select-content {
+    min-width: min(var(--radix-select-trigger-width), calc(100vw - 24px));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .select-content {
+    animation: none;
+  }
+  .select-trigger,
+  .select-chevron {
+    transition: none !important;
+  }
+}

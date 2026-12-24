@@ -1,0 +1,29 @@
+.date-input { position: relative; width: 100%; min-width: 0; }
+.date-input input:not([type="checkbox"]) { width: 100%; min-width: 0; padding-right: 38px; height: 40px; font-size: 13px; }
+button.date-calendar-trigger { position: absolute; right: 4px; top: 4px; display: flex; justify-content: center; align-items: center; width: 32px; height: 32px; padding: 0; border: 0; background: transparent; color: var(--muted); border-radius: 12px; }
+.date-input[data-open="true"] input { border-color: var(--ink); }
+/* Date picker 235:32676: 360px, 12px inset, 32px surface radius;
+   day 233:30064: 48px / radius 16; selected 233:30069: Accent. */
+.date-calendar { z-index: 60; width: 360px; max-width: calc(100vw - 24px); max-height: var(--radix-popover-content-available-height); overflow: auto; scrollbar-width: none; padding: 12px; border-radius: 32px; border: 0; background: var(--card); color: var(--ink); box-shadow: 0 24px 80px var(--kit-26-1339-effects-shadow-overlay); font: 16px/24px var(--font-family); outline: none; }
+.date-calendar .rdp-root { --rdp-day-width: 48px; --rdp-day-height: 48px; --rdp-day_button-width: 48px; --rdp-day_button-height: 48px; --rdp-day_button-border-radius: 16px; --rdp-day_button-border: 0; --rdp-selected-border: 0; --rdp-accent-color: var(--accent); --rdp-today-color: var(--ink); --rdp-outside-opacity: .35; --rdp-nav_button-width: 48px; --rdp-nav_button-height: 48px; --rdp-nav-height: 48px; }
+.date-calendar .rdp-months, .date-calendar .rdp-month { width: 100%; max-width: none; }
+.date-calendar .rdp-caption_label { font: 500 16px/24px var(--font-family); text-transform: capitalize; }
+.date-calendar .rdp-month_grid { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.date-calendar .rdp-month_grid th, .date-calendar .rdp-month_grid td { padding: 0; border: 0; background: transparent; text-align: center; vertical-align: middle; }
+.date-calendar .rdp-month_grid tr:hover { background: transparent; }
+.date-calendar .rdp-month_grid th { font: 400 12px/24px var(--font-family); height: 24px; color: var(--muted); }
+.date-calendar .rdp-day_button { width: 100%; border: 0; border-radius: 16px; font: 500 16px/24px var(--font-family); color: var(--ink); background: transparent; }
+.date-calendar .rdp-day_button:hover { background: var(--ink); color: var(--card); }
+.date-calendar .rdp-selected .rdp-day_button { background: var(--accent); color: var(--accent-content); }
+.date-calendar .rdp-selected .rdp-day_button:hover { background: var(--accent-hover); }
+.date-calendar .rdp-today:not(.rdp-selected) .rdp-day_button { box-shadow: inset 0 0 0 1px var(--line); }
+.date-calendar button:focus-visible { outline: 2px solid var(--ink); outline-offset: -3px; }
+.date-calendar .rdp-button_previous, .date-calendar .rdp-button_next { border-radius: 16px; color: var(--ink); }
+.date-calendar .rdp-chevron { fill: currentColor; }
+.date-calendar-actions { display: flex; justify-content: space-between; gap: 12px; padding: 8px 4px 0; }
+.date-calendar-actions button { background: transparent; border: 0; color: var(--muted); padding: 8px 12px; font: 12px/18px var(--font-family); }
+@media (max-width: 400px) { .date-calendar .rdp-root { --rdp-day-width: 44px; --rdp-day-height: 44px; --rdp-day_button-width: 44px; --rdp-day_button-height: 44px; } .date-input input:not([type="checkbox"]) { padding-left: 10px; padding-right: 30px; font-size: 12px; } .date-calendar-trigger { right: 0; } }
+.date-input .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+.date-calendar::-webkit-scrollbar { display: none; }
+@media (max-height: 700px) { .date-calendar .rdp-root { --rdp-day-height: 36px; --rdp-day_button-height: 36px; --rdp-nav-height: 36px; --rdp-nav_button-height: 36px; } }
